@@ -108,6 +108,16 @@ Sources: Schoenfeld et al. 2017; Zourdos et al. 2016; Helms et al. 2016; Refalo 
 
 **This is training guidance, not medical, dietetic or physiotherapy advice.** All body-composition and strength figures are estimates.
 
+## Starting recommendations from your profile (`src/lib/baseline.ts`)
+
+Profile → **Recommendations for your program** lists a weight and rep target for every exercise. The Today plan and each workout use the same values.
+
+1. **Your own results win.** An exercise with comparable history uses the logbook rules (double progression, RIR, pain).
+2. **Otherwise the profile is the anchor.** Bench, deadlift and EZ-curl "kg × reps" become estimated maxes (Epley). Squat "≈120" is read as an approximate max, or 75% of the deadlift if empty. Body weight is also used. Once bench or deadlift sessions exist, the strength model replaces the profile number.
+   - **Default program weights** (e.g. 97.5 kg top set) scale with your anchors relative to the reference profile (bench 100×6, deadlift 140×4, EZ curl 40×10). Weights you changed yourself are kept as they are.
+   - **"Calibrate" exercises** get an estimate: anchor × exercise ratio → load for the top of the rep range at the upper RIR, ×0.9 for machines and cables, ×0.85 more for knee-sensitive exercises, rounded down to the increment. Ratios are app heuristics; machines differ.
+3. **The first set corrects the estimate.** After the first working set of an estimated exercise, the remaining sets are recalculated from your actual weight, reps and RIR (RIR-adjusted Epley, limited to ±25% per step and never after logged pain). From the next session on, your logged results drive that exercise.
+
 ## Volume conventions
 
 `volume = Σ effective load × reps` over completed **working** sets (warm-ups excluded):
@@ -174,5 +184,5 @@ Nothing upgrades to a paid plan automatically. The app uses no paid APIs or AI s
 - **Wake Lock** keeps the screen on during a workout only where the Screen Wake Lock API exists.
 - **Progress photos** are stored only on the device and excluded from sync and cloud storage. There is no cloud photo upload yet.
 - **Personal records** (Progress → Personal records) are derived from history, so they always match edited data, and are not stored as separate cloud rows. The `personal_records` table exists for future use.
-- **Not yet implemented:** calibrating machine loads from the first logged set, reducing warm-ups based on which muscles are already warm (currently decided by exercise order), and cloud progress photos.
+- **Not yet implemented:** reducing warm-ups based on which muscles are already warm (currently decided by exercise order), and cloud progress photos.
 - Body-fat %, lean mass, FFMI and e1RM are **estimates**. The muscle heatmap shows relative logged sets, not growth, recovery or readiness.

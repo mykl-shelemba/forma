@@ -71,3 +71,21 @@ test('a finished workout shows a personal record, and edited goals persist', asy
   await expect(page.locator('.goals')).toContainText('84');
   await expect(page.locator('.goals')).toContainText('власна ціль');
 });
+
+test('profile parameters produce a recommendation for every program exercise', async ({ page }) => {
+  await page.goto('/');
+  await nav(page, 'Профіль').click();
+  const advice = page.locator('.advice');
+  await expect(advice).toContainText('Підберіть на першому підході');
+  for (const [label, value] of [['Маса · кг', '80'], ['Жим · кг × повтори', '110 × 6'], ['Тяга · кг × повтори', '140 × 4'], ['EZ-згинання · кг × повтори', '40 × 10'], ['Присідання · орієнтовно, кг', '≈120']])
+    await page.getByLabel(label, { exact: true }).fill(value);
+  await page.getByRole('button', { name: 'Зберегти зміни' }).click();
+  // Bench 110 × 6 rescales the default 97.5 kg top set; calibrate-only machines get estimates.
+  await expect(advice.locator('li').filter({ hasText: 'Жим штанги лежачи · важкий' })).toContainText('107.5 кг');
+  await expect(advice.locator('li').filter({ hasText: 'Тяга з опорою грудьми' })).toContainText('Оцінка з профілю');
+  await expect(advice).not.toContainText('Підберіть на першому підході');
+  await startUpperStrength(page);
+  await page.getByRole('button', { name: 'Почати без опитування' }).click();
+  await skipWarmups(page);
+  await expect(page.locator('.prescribed strong')).toContainText('107.5 кг');
+});

@@ -91,6 +91,8 @@ export const explanations = {
   model:['Вага узгоджена з вашою оцінкою сили (e1RM з урахуванням RIR) за останні тренування.','Load matched to your estimated strength (RIR-adjusted e1RM) from recent sessions.'],
   readiness:['Самопочуття сьогодні нижче звичайного. Вагу не збільшуємо, запас повторень більший.','Readiness is lower today. No load increase and a larger rep reserve.'],
   kneeCaution:['Коліно турбує. Легша вага, RIR 3–4. Зупиніться при болю або замініть вправу.','Knee is bothering you. Lighter load, RIR 3–4. Stop if painful or choose an alternative.'],
+  estimate:['Стартова оцінка з вашого профілю. Відкоригуйте на першому підході — далі вага рахується з ваших результатів.','Starting estimate from your profile. Adjust it on the first set — after that, loads come from your results.'],
+  recalibrated:['Вагу перераховано з вашого першого підходу (вага, повторення й RIR).','Load recalculated from your first set (weight, reps and RIR).'],
   nudge:['Попередній підхід значно перевищив ціль із великим запасом. Невелике збільшення ваги.','The previous set clearly exceeded the target with a large reserve. Small load increase.'],
   backoff:['Вага розрахована від фактичного важкого підходу.','Load is reduced from the completed top set.'],
   warmup:['Розминка. Зберігайте запас повторень.','Warm-up set. Keep reps comfortable.']
@@ -239,7 +241,16 @@ export function completeSet(session:Session,actual:{weight:number;reps:number;ri
  if(!next){session.timer=null;return}
  if(!c.set.warmup && !next.set.warmup){
    let rec:Recommendation|null=null;
-   if(c.i===next.i)rec=recommendNext(next.ex.plan,c.set);
+   if(c.i===next.i){rec=recommendNext(next.ex.plan,c.set);
+     // First set of an estimated or uncalibrated exercise: recalculate from the actual result (RIR-adjusted Epley).
+     const plan=next.ex.plan,type=next.ex.weightType??plan.weightType??byId[plan.exerciseId]?.weightType;
+     if(['estimate','calibration'].includes(c.set.reason)&&rec.reason!=='discomfort'&&plan.auto&&actual.weight>0&&plan.increment>0&&!['bodyweight','none','assisted','added'].includes(type??'')){
+       const reps=next.set.targetReps??Math.round((next.set.min+next.set.max)/2);
+       const raw=epley(actual.weight,actual.reps,actual.rir)/(1+(reps+plan.rir)/30);
+       const load=Math.min(actual.weight*1.25,Math.max(actual.weight*.75,raw));
+       const rounded=Number((Math.floor(load/plan.increment+1e-9)*plan.increment).toFixed(3));
+       if(Math.abs(rounded-actual.weight)>=plan.increment)rec={weight:rounded,reason:'recalibrated'};
+     }}
    else if(next.ex.plan.auto && next.ex.plan.role==='backoff' && c.ex.plan.role==='top' && next.ex.plan.exerciseId===c.ex.plan.exerciseId){
      const weight=roundedLoad(actual.weight*(1-next.ex.plan.backoff/100),next.ex.plan.increment);
      rec=actual.pain?{weight:null,reason:'discomfort'}:{weight:Math.max(0,weight-(actual.rir<c.ex.plan.rir?next.ex.plan.increment:0)),reason:'backoff'};
