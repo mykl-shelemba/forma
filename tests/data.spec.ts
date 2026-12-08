@@ -1,0 +1,20 @@
+import {expect,test} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
+test('exports, validates and restores a backup and logs a measurement offline',async({page,context})=>{
+ await page.goto('/');await page.getByRole('button',{name:'Почати тренування'}).waitFor();
+ await page.evaluate(async()=>{await navigator.serviceWorker.ready});await page.reload();
+ await page.locator('nav').getByText('Профіль',{exact:true}).filter({visible:true}).click();
+ const download=page.waitForEvent('download');await page.getByRole('button',{name:'JSON',exact:true}).click();
+ const saved=JSON.parse(await readFile((await (await download).path())!,'utf8'));expect(saved.format).toBe('forma-backup');
+ const file=page.locator('input[accept=".json,application/json"]');
+ await file.setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from('{}')});
+ await expect(page.getByText('Неприпустимий формат резервної копії')).toBeVisible();
+ saved.journal.athlete.name='Тест атлета';page.once('dialog',d=>d.accept());
+ await file.setInputFiles({name:'recovery.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved))});
+ await expect(page.getByLabel('Ім’я',{exact:true})).toHaveValue('Тест атлета');
+ await context.setOffline(true);await page.reload();
+ await page.locator('nav').getByText('Прогрес',{exact:true}).filter({visible:true}).click();
+ await page.getByRole('button',{name:'Додати замір'}).click();await page.getByLabel('Маса (kg)',{exact:true}).fill('71');
+ await page.getByRole('button',{name:'Зберегти замір'}).click();await expect(page.getByText('71.0 kg')).toBeVisible();
+ await page.reload();await expect(page.getByText('71.0 kg')).toBeVisible();
+});

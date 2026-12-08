@@ -1,0 +1,21 @@
+import {estimatedMax,workingResults,type Session} from './training';
+import type {Exercise} from './catalog';
+export type LoadType=Exercise['weightType']|'assisted'|'none';
+export function volume(type:LoadType,load:number,reps:number,bodyWeight:number,implementCount=2){
+ if(type==='none')return 0;
+ const resistance=type==='per-dumbbell'?load*implementCount:type==='bodyweight'?bodyWeight:type==='added'?bodyWeight+load:type==='assisted'?Math.max(0,bodyWeight-load):load;
+ return resistance*reps;
+}
+export function navyFat(formula:'male'|'female'|undefined,height:number,waist:number,neck:number,hip=0){
+ if(!formula||Math.min(height,waist,neck)<=0||(formula==='female'&&hip<=0))return null;
+ const circumference=(waist-neck+(formula==='female'?hip:0))/2.54;
+ if(circumference<=0)return null;
+ const fat=formula==='male'?86.010*Math.log10(circumference)-70.041*Math.log10(height/2.54)+36.76:163.205*Math.log10(circumference)-97.684*Math.log10(height/2.54)-78.387;
+ return fat>0&&fat<100?fat:null;
+}
+export function performance(s:Session,id:string,type:LoadType,body:number) {
+ const sets=s.exercises.filter(x=>x.plan.exerciseId===id).flatMap(workingResults);
+ return {time:s.started,sets:sets.length,reps:sets.reduce((n,x)=>n+(x.reps??0),0),load:Math.max(0,...sets.map(x=>x.weight??0)),
+   volume:sets.reduce((n,x)=>n+volume(type,x.weight??0,x.reps??0,body),0),max:Math.max(0,...sets.map(x=>estimatedMax(id,x.weight??0,x.reps??0)??0))};
+}
+export function duration(s:Session){return Math.max(0,Math.round(((s.finished??Date.now())-s.started-(s.pausedMs??0))/60000))}
