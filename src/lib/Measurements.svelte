@@ -9,7 +9,7 @@ import type {Lang} from './catalog';
 let {journal,lang,from,to,onchange}:{journal:Journal;lang:Lang;from:number;to:number;onchange:(j:Partial<Journal>)=>void}=$props();
 const t=(u:string,e:string)=>lang==='uk'?u:e;
 let metric=$state<'weight'|'waist'|'arm'|'fat'>('weight'),open=$state(false),draft=$state<Measurement>({time:0,weight:0,waist:0,neck:0,arm:0,fat:0}),message=$state('');
-const fields=[['weight','Маса','Weight','kg'],['waist','Талія','Waist','cm'],['neck','Шия','Neck','cm'],['arm','Плече','Arm','cm'],['chest','Груди','Chest','cm'],['shoulder','Обхват плечей','Shoulders','cm'],['thigh','Стегно','Thigh','cm'],['calf','Гомілка','Calf','cm'],['fat','Оцінка жиру','Estimated body fat','%'],['hip','Обхват таза','Hip','cm']] as const;
+const fields=[['weight','Маса','Weight','kg'],['waist','Талія','Waist','cm'],['neck','Шия','Neck','cm'],['arm','Біцепс','Biceps','cm'],['chest','Груди','Chest','cm'],['shoulder','Обхват плечей','Shoulders','cm'],['thigh','Стегно','Thigh','cm'],['calf','Гомілка','Calf','cm'],['fat','Оцінка жиру','Estimated body fat','%'],['hip','Обхват таза','Hip','cm']] as const;
 let guide=$derived(bodyGuidance(journal.measurements,journal.athlete));
 let filtered=$derived(journal.measurements.filter(m=>m.time>=from&&m.time<=to).toSorted((a,b)=>a.time-b.time)),last=$derived(filtered.at(-1)),navy=$derived(last?navyFat(last.formula,journal.athlete.height,last.waist,last.neck,last.hip):null);
 let lean=$derived(last&&(navy??last.fat)>0?last.weight*(1-(navy??last.fat)/100):0),weekly=$derived(filtered.filter(x=>x.weight>0&&x.time>(last?.time??Date.now())-7*86400000));

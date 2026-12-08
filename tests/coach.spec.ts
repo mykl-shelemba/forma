@@ -77,8 +77,14 @@ test('profile parameters produce a recommendation for every program exercise', a
   await nav(page, 'Профіль').click();
   const advice = page.locator('.advice');
   await expect(advice).toContainText('Підберіть на першому підході');
-  for (const [label, value] of [['Маса · кг', '80'], ['Жим · кг × повтори', '110 × 6'], ['Тяга · кг × повтори', '140 × 4'], ['EZ-згинання · кг × повтори', '40 × 10'], ['Присідання · орієнтовно, кг', '≈120']])
-    await page.getByLabel(label, { exact: true }).fill(value);
+  await page.getByLabel('Маса · кг', { exact: true }).fill('80');
+  for (const [label, value] of [['Жим · кг × повтори', '110 × 6'], ['Тяга · кг × повтори', '140 × 4'], ['EZ-згинання · кг × повтори', '40 × 10'], ['Присідання · кг × повтори', '100 X 5']])
+    await page.getByRole('textbox', { name: label, exact: true }).fill(value);
+  await expect(page.getByRole('textbox', { name: 'Жим · кг × повтори', exact: true })).toHaveAccessibleDescription('≈ 1ПМ 132 кг = 110 × (1 + 6/30)');
+  await expect(page.getByRole('textbox', { name: 'Присідання · кг × повтори', exact: true })).toHaveAccessibleDescription('≈ 1ПМ 116.7 кг = 100 × (1 + 5/30)');
+  await page.getByRole('textbox', { name: 'EZ-згинання · кг × повтори', exact: true }).fill('40');
+  await expect(page.getByRole('textbox', { name: 'EZ-згинання · кг × повтори', exact: true })).toHaveAccessibleDescription('Формат: вага × повторення, напр. 100 × 6.');
+  await page.getByRole('textbox', { name: 'EZ-згинання · кг × повтори', exact: true }).fill('40*10');
   await page.getByRole('button', { name: 'Зберегти зміни' }).click();
   // Bench 110 × 6 rescales the default 97.5 kg top set; calibrate-only machines get estimates.
   await expect(advice.locator('li').filter({ hasText: 'Жим штанги лежачи · важкий' })).toContainText('107.5 кг');

@@ -108,6 +108,8 @@ describe('volume, goals and body guidance',()=>{
  const athlete={...initialJournal().athlete,height:173,weight:80,waist:87,experience:'5–8',target:'80–82',bench:'100 × 6',deadlift:'140 × 4'};
  it('proposes conservative goals from the profile',()=>{
   expect(parseLift('100 × 6')).toEqual({weight:100,reps:6});
+  for(const [text,weight,reps] of [['10x10',10,10],['100 X 3',100,3],['3 *  2',3,2],[' 62,5 кг х 8 ',62.5,8],['1 00 × 6',100,6]] as const)expect(parseLift(text)).toEqual({weight,reps});
+  for(const text of ['≈120','100','x6','100 × 0','100 × 6 × 2'])expect(parseLift(text)).toBeNull();
   const goals=proposeGoals(athlete,[],[],NOW);
   expect(goals.find(g=>g.exerciseId==='bench')).toMatchObject({start:120,target:122.5});
   expect(goals.find(g=>g.exerciseId==='deadlift')?.target).toBe(162.5);

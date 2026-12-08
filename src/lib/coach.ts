@@ -157,9 +157,12 @@ export const loggedVolume=(sessions:Session[],catalog:Exercise[])=>fractionalSet
 // ---------- Goals ----------
 export interface Goal {id:string;kind:'strength'|'bodyweight'|'waist';exerciseId?:string;start:number;target:number;min?:number;max?:number;startDate:number;targetDate:number;source:'proposed'|'user'}
 export type GoalState='achieved'|'onTrack'|'behind'|'insufficient';
+/** "kg × reps": accepts ×, x, X, *, Cyrillic х and any spacing — "100 × 6", "10x10", "100 X 3", "3 *  2", "100кг×6". */
 export function parseLift(text:string):{weight:number;reps:number}|null{
- const m=/([\d]+(?:[.,]\d+)?)\s*(?:kg|кг)?\s*[×xх*]\s*(\d+)/i.exec(text??'');
- return m?{weight:Number(m[1].replace(',','.')),reps:Number(m[2])}:null;
+ const m=/^(\d+(?:[.,]\d+)?)(?:kg|кг)?[×xх*](\d+)$/i.exec((text??'').replace(/\s+/g,''));
+ if(!m)return null;
+ const weight=Number(m[1].replace(',','.')),reps=Number(m[2]);
+ return weight>0&&reps>0?{weight,reps}:null;
 }
 const firstNumber=(text:string)=>{const m=/(\d+(?:[.,]\d+)?)/.exec(text??'');return m?Number(m[1].replace(',','.')):null};
 const sorted=(ms:Measurement[])=>ms.toSorted((a,b)=>a.time-b.time);

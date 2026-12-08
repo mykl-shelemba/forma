@@ -76,7 +76,7 @@ All rules are in `src/lib/training.ts`. Every recommendation carries a reason co
 
 "Comparable" means the same exercise, set role (top/back-off/normal), rep range and workout day. Assisted exercises invert the direction (less assistance means harder).
 
-**Warm-ups.** For barbells: bar → 40% → 60% → 80% → ~92% of the working load, rounded to 5 kg, strictly rising and below the working load (e.g. 97.5 kg bench → 20/40/60/80/90). Dumbbells and machines get two lighter steps. Later exercises only get the last two steps. Warm-ups are editable, skippable and excluded from all volume.
+**Warm-ups.** For barbells: bar → 40% → 60% → 80% → ~92% of the working load, rounded to 5 kg, strictly rising and below the working load (e.g. 97.5 kg bench → 20/40/60/80/90). Dumbbells and machines get two lighter steps. Warm-ups are editable, skippable and excluded from all volume.
 
 **Estimated 1RM** (Epley, `w × (1 + reps/30)`, optional RIR-adjusted variant) is computed only for barbell lifts (bench, paused bench, deadlift, RDL, squat) with 1–10 reps. It is an approximate indicator, not a tested max.
 
@@ -113,7 +113,10 @@ Sources: Schoenfeld et al. 2017; Zourdos et al. 2016; Helms et al. 2016; Refalo 
 Profile → **Recommendations for your program** lists a weight and rep target for every exercise. The Today plan and each workout use the same values.
 
 1. **Your own results win.** An exercise with comparable history uses the logbook rules (double progression, RIR, pain).
-2. **Otherwise the profile is the anchor.** Bench, deadlift and EZ-curl "kg × reps" become estimated maxes (Epley). Squat "≈120" is read as an approximate max, or 75% of the deadlift if empty. Body weight is also used. Once bench or deadlift sessions exist, the strength model replaces the profile number.
+2. **Otherwise the profile is the anchor.** Bench, deadlift, EZ curl and squat are entered as "kg × reps" and become estimated maxes: weight × (1 + reps/30) (Epley), so 100 × 6 gives 120 kg.
+   - Accepted forms include `100 × 6`, `100x6`, `100 X 6`, `100*6` and `100 х 6`; spaces are ignored.
+   - The profile shows the estimate under each field as you type.
+   - An older squat value that is a single number is still read as an approximate max. An empty squat uses 75% of the deadlift. Body weight is also used. Once bench or deadlift sessions exist, the strength model replaces the profile number.
    - **Default program weights** (e.g. 97.5 kg top set) scale with your anchors relative to the reference profile (bench 100×6, deadlift 140×4, EZ curl 40×10). Weights you changed yourself are kept as they are.
    - **"Calibrate" exercises** get an estimate: anchor × exercise ratio → load for the top of the rep range at the upper RIR, ×0.9 for machines and cables, ×0.85 more for knee-sensitive exercises, rounded down to the increment. Ratios are app heuristics; machines differ.
 3. **The first set corrects the estimate.** After the first working set of an estimated exercise, the remaining sets are recalculated from your actual weight, reps and RIR (RIR-adjusted Epley, limited to ±25% per step and never after logged pain). From the next session on, your logged results drive that exercise.
