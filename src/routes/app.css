@@ -14,3 +14,27 @@
 
 /* Header stays visible while scrolling (workout review, long forms). Safe area for installed iOS apps. */
 .topbar{position:sticky;top:0;z-index:8;padding-top:env(safe-area-inset-top);box-sizing:content-box}
+
+@media (pointer: coarse) {
+  body {
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* Keep the native caret, selection handles and copy/paste in editable text. */
+  input,
+  textarea,
+  [contenteditable]:not([contenteditable="false"]) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  /* Focusable text fields inherit compact label sizes in several screens.
+     A 16px floor prevents iOS focus zoom, including inside native dialogs. */
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]),
+  textarea,
+  select {
+    font-size: max(16px, var(--mobile-field-size, 1em)) !important;
+  }
+}
