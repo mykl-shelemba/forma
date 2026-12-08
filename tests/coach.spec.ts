@@ -89,3 +89,21 @@ test('profile parameters produce a recommendation for every program exercise', a
   await skipWarmups(page);
   await expect(page.locator('.prescribed strong')).toContainText('107.5 кг');
 });
+
+test('a hand/wrist limitation adds a check-in question and eases exercises that load the wrist', async ({ page }) => {
+  await page.goto('/');
+  await nav(page, 'Профіль').click();
+  await page.getByRole('group', { name: 'Фізичні обмеження' }).getByRole('button', { name: 'Кисть / зап’ястя' }).click();
+  await page.getByRole('button', { name: 'Зберегти зміни' }).click();
+  await expect(page.getByText('Профіль збережено')).toBeVisible();
+  await nav(page, 'Сьогодні').click();
+  await startUpperStrength(page);
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('group', { name: /Кисть \/ зап’ястя/ }).getByRole('button', { name: '4', exact: true }).click();
+  await expect(sheet).toContainText('−10 % ваги та RIR 3–4');
+  await sheet.getByRole('button', { name: 'Застосувати й почати' }).click();
+  await skipWarmups(page);
+  await expect(page.getByText('Навантажує позначені ділянки: Кисть / зап’ястя')).toBeVisible();
+  await expect(page.locator('.prescribed strong')).not.toContainText('97.5 кг');
+  await expect(page.locator('.prescribed strong')).toContainText('87.5 кг');
+});

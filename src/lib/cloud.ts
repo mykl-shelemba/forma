@@ -2,7 +2,7 @@ import {writable} from 'svelte/store'
 import {z} from 'zod'
 import type {SupabaseClient,Session as AuthSession} from '@supabase/supabase-js'
 import {authorizedClient,cloudClient,offlineOwner} from './cloud-client'
-import {emptyCloud,lockAccount,openJournal,readJournal,type LocalStore} from './repository'
+import {emptyCloud,lockAccount,openJournal,readJournal,type LocalStore,type Measurement} from './repository'
 import {changes,decodeJournal,encodeJournal,tables,type Snapshot} from './sync-records'
 import {parseJournal} from './validation'
 type Status='local'|'waiting'|'working'|'synced'|'offline'|'expired'|'conflict'|'error'
@@ -25,6 +25,11 @@ async function snapshot(client:SupabaseClient){
   if(error)throw error
   return response.parse(data)
 }
+/** Remote fields win; the local-only photo stays unless its cloud copy was deleted on another device. */
+export function mergeMeasurement(local:Measurement|undefined,remote:Measurement):Measurement{
+  const deletedElsewhere=!!local?.storagePath&&!remote.storagePath
+  return {...remote,...(local?.photo&&!deletedElsewhere?{photo:local.photo}:{})}
+}
 async function apply(db:LocalStore,remote:Snapshot,expectedRevision:number,discardPending=false){
   return db.transaction('rw',db.journals,db.outbox,db.sync,async()=>{
     const old=await db.journals.get(1)
@@ -36,7 +41,7 @@ async function apply(db:LocalStore,remote:Snapshot,expectedRevision:number,disca
       // Local-only entries (including photos) stay on this device.
       const merged={...old,...imported,revision:old.revision+1}
       const localMeasurements=new Map(old.measurements.map(m=>[m.time,m]))
-      merged.measurements=merged.measurements.map(m=>({...localMeasurements.get(m.time),...m}))
+      merged.measurements=merged.measurements.map(m=>mergeMeasurement(localMeasurements.get(m.time),m))
       await db.journals.put({...merged,id:1})
     }
     if(discardPending)await db.outbox.clear()

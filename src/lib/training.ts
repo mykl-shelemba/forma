@@ -26,7 +26,7 @@ export interface LoggedSet {
   rir: number|null; pain: number; recommended: number|null; min: number; max: number;
   rest: number; warmup: boolean; reason: Reason; targetReps?: number;
 }
-export interface Readiness {sleep:number;soreness:number;energy:number;knee:number;level?:'good'|'reduced'|'poor'}
+export interface Readiness {sleep:number;soreness:number;energy:number;knee:number;joints?:Partial<Record<string,number>>;level?:'good'|'reduced'|'poor'}
 export interface SessionExercise { weightType?:LoadType; count?:number; plan: Prescription; sets: LoggedSet[] }
 export interface RestTimer { end: number|null; remaining: number; duration: number; started?: number; elapsed?:number; setId?:string; exerciseId?:string }
 export interface Session {
@@ -93,6 +93,7 @@ export const explanations = {
   kneeCaution:['Коліно турбує. Легша вага, RIR 3–4. Зупиніться при болю або замініть вправу.','Knee is bothering you. Lighter load, RIR 3–4. Stop if painful or choose an alternative.'],
   estimate:['Стартова оцінка з вашого профілю. Відкоригуйте на першому підході — далі вага рахується з ваших результатів.','Starting estimate from your profile. Adjust it on the first set — after that, loads come from your results.'],
   recalibrated:['Вагу перераховано з вашого першого підходу (вага, повторення й RIR).','Load recalculated from your first set (weight, reps and RIR).'],
+  jointCaution:['Позначена ділянка сьогодні турбує. Легша вага, RIR 3–4. Зупиніться при болю або замініть вправу.','A body area you flagged is bothering you today. Lighter load, RIR 3–4. Stop if painful or choose an alternative.'],
   nudge:['Попередній підхід значно перевищив ціль із великим запасом. Невелике збільшення ваги.','The previous set clearly exceeded the target with a large reserve. Small load increase.'],
   backoff:['Вага розрахована від фактичного важкого підходу.','Load is reduced from the completed top set.'],
   warmup:['Розминка. Зберігайте запас повторень.','Warm-up set. Keep reps comfortable.']
@@ -179,7 +180,11 @@ export function startSession(day:Day,history:Session[]=[],options:{week?:number;
  const deload=options.deload || accepted?.accepted;
  const loadFactor=1-(accepted?.accepted?accepted.loadPercent:10)/100;
  const volumeFactor=1-(accepted?.accepted?accepted.volumePercent:40)/100;
- const exercises=day.items.map((item,index)=>{
+ // Warm-ups depend on what is already warm: none when the same lift was just trained,
+ // the last two ramp sets when its primary muscles were already worked, otherwise the full ramp.
+ const region=(m:string)=>m.replace(/^chest(Upper|Middle|Lower)$/,'chest');
+ const warmedMuscles=new Set<string>(),doneLifts=new Set<string>();
+ const exercises=day.items.map((item)=>{
    const def=options.catalog?.find(e=>e.id===item.exerciseId)??byId[item.exerciseId];
    const p={...item,weightType:def?.weightType};
    if(p.auto && options.phase?.rirMin!=null){
@@ -188,10 +193,13 @@ export function startSession(day:Day,history:Session[]=[],options:{week?:number;
    }
    if(deload){p.sets=Math.max(1,Math.ceil(p.sets*volumeFactor));p.rir=Math.max(3,p.rir);p.rirMax=Math.max(p.rirMax,p.rir)}
    const ex=sessionExercise(p,history,day.id);
-   if(index>0 && !p.warmupSets){
+   const primary=(def?.primary??[]).map(region);
+   const keep=doneLifts.has(item.exerciseId)?0:primary.length&&primary.every(m=>warmedMuscles.has(m))?2:Infinity;
+   if(!p.warmupSets && keep!==Infinity){
      const warm=ex.sets.filter(s=>s.warmup);
-     ex.sets=ex.sets.filter(s=>!s.warmup || warm.slice(-2).includes(s));
+     ex.sets=ex.sets.filter(s=>!s.warmup || (keep>0&&warm.slice(-keep).includes(s)));
    }
+   doneLifts.add(item.exerciseId);for(const m of [...(def?.primary??[]),...(def?.secondary??[])])warmedMuscles.add(region(m));
    ex.weightType=def?.weightType;ex.count=def?.weightType==='per-dumbbell'?2:1;
    if(deload && p.auto){
      for(const set of ex.sets.filter(s=>!s.warmup)){
@@ -200,7 +208,7 @@ export function startSession(day:Day,history:Session[]=[],options:{week?:number;
      if(p.warmups && !p.warmupSets){
        const work=ex.sets.filter(s=>!s.warmup);
        const steps=generateWarmups(work[0]?.recommended??null,p.increment,def?.weightType==='barbell');
-       const warm=(index===0?steps:steps.slice(-2)).map(w=>({...pendingSet(p,{weight:w.weight,reason:'warmup'}),min:w.reps,max:w.reps,rest:w.rest,warmup:true}));
+       const warm=(keep===Infinity?steps:keep===0?[]:steps.slice(-keep)).map(w=>({...pendingSet(p,{weight:w.weight,reason:'warmup'}),min:w.reps,max:w.reps,rest:w.rest,warmup:true}));
        ex.sets=[...warm,...work];
      }
    }

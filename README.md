@@ -178,11 +178,22 @@ After the first load, the app shell, illustrations and workout logging work offl
 
 Nothing upgrades to a paid plan automatically. The app uses no paid APIs or AI services.
 
+## Physical limitations and warm-ups
+
+- **Physical limitations** (Profile) include left/right knee, lower back, shoulder, elbow, hand/wrist and hip. Each one selected adds a 0–10 question to the optional pre-workout check-in.
+  - Discomfort ≥ 3 in an area: exercises that load that area (`src/lib/joints.ts`) get −10% load and RIR 3–4.
+  - Discomfort ≥ 5: the app suggests skipping those exercises and lists red flags.
+  - During a workout, exercises that load a flagged area show a notice.
+  - The exercise-to-area mapping is conservative and qualitative, not a clinical assessment.
+- **Warm-ups** depend on what's already warm:
+  - an exercise whose primary muscles haven't been trained yet in the session gets the full ramp;
+  - if all its primary muscles are already warm, it keeps only the last 2 warm-up sets;
+  - repeating a lift already done in the session gets no warm-up.
+
 ## Known limitations
 
 - **Background timer alerts:** browsers suspend pages in the background. The countdown is always correct when you come back, but sound and vibration only fire while the page is open. System notifications depend on the OS (iOS requires an installed PWA; vibration isn't supported on iOS).
 - **Wake Lock** keeps the screen on during a workout only where the Screen Wake Lock API exists.
-- **Progress photos** are stored only on the device and excluded from sync and cloud storage. There is no cloud photo upload yet.
-- **Personal records** (Progress → Personal records) are derived from history, so they always match edited data, and are not stored as separate cloud rows. The `personal_records` table exists for future use.
-- **Not yet implemented:** reducing warm-ups based on which muscles are already warm (currently decided by exercise order), and cloud progress photos.
+- **Cloud progress photos** are opt-in (Profile → Cloud sync → "Back up progress photos to the cloud"). They need the migration `supabase/migrations/202612080002_progress_photos.sql` to be run once in the Supabase SQL editor. Photos are re-encoded to WebP/JPEG, at most 1280 px and 1 MB, and stored in a private bucket that only the owner can read or write. Uploads stop at 900 MB of the 1 GB free tier. Other devices download a photo on demand, and deleting a photo removes it from both the device and the cloud. Without the toggle, photos stay on the device only. Only the storage path syncs, never the image bytes in journal rows. Covered by unit tests, but not yet tested against a live Supabase project.
+- **Personal records** (Progress → Personal records) are derived from synced history, so they always match edited data. They are not separate cloud rows; the `personal_records` table is unused.
 - Body-fat %, lean mass, FFMI and e1RM are **estimates**. The muscle heatmap shows relative logged sets, not growth, recovery or readiness.

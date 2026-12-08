@@ -6,12 +6,14 @@
  import Anatomy from './Anatomy.svelte';
  import Movement from './Movement.svelte';
  import {reasonEvidence} from './coach';
+ import {stressedAreas,areaOf} from './joints';
+ import {limitations as limitOptions,label as optionLabel} from './profile-options';
  import {evidence} from './evidence';
  import { exercises as defaults,labels,type Lang,type Exercise } from './catalog';
  import { current,dayName,explain,remaining,completeSet,comparable,workingResults,pendingSet,newPrescription,sessionExercise,finishSession,sessionStats,closeRest,pauseRest,resumeRest,
  type Day,type Session } from './training';
- interface Props {session:Session;history:Session[];lang:Lang;exercises?:Exercise[];onsave:(s:Session)=>void;onfinish:(s:Session)=>void;onclose:()=>void;programDay?:Day;onprogram?:(day:Day)=>void}
- let {session,history,lang,exercises=defaults,onsave,onfinish,onclose,programDay,onprogram}:Props=$props();
+ interface Props {session:Session;history:Session[];lang:Lang;exercises?:Exercise[];onsave:(s:Session)=>void;onfinish:(s:Session)=>void;onclose:()=>void;programDay?:Day;onprogram?:(day:Day)=>void;limits?:string[]}
+ let {session,history,lang,exercises=defaults,onsave,onfinish,onclose,programDay,onprogram,limits=[]}:Props=$props();
  const t=(uk:string,en:string)=>lang==='uk'?uk:en;
  let active=$derived(current(session)), ex=$derived(exercises.find(e=>e.id===active?.ex.plan.exerciseId));
  let previous=$derived(active?comparable(active.ex.plan,history,session.dayId)[0]:null);
@@ -102,6 +104,7 @@
  <div class="wgrid"><article class="box exercise"><p class="eyebrow"><Dumbbell size={16}/>{t('Вправа','Exercise')} {active.i+1} / {session.exercises.length}</p><h2>{ex.name[lang]}</h2><div class="tabs"><button class:on={!map} onclick={()=>map=false}>{t('Рух','Movement')}</button><button class:on={map} onclick={()=>map=true}>{t('М’язи','Muscles')}</button></div>
  <div class="diagram">{#if map}<Anatomy primary={ex.primary} secondary={ex.secondary} {lang}/>{:else}<Movement exercise={ex} {lang}/>{/if}</div>
  <p>{ex.instructions[lang]}</p><small>{t('Основні','Primary')} · {ex.primary.map(m=>labels(m,lang)).join(', ')}<br/>{t('Допоміжні','Secondary')} · {ex.secondary.map(m=>labels(m,lang)).join(', ')}</small>
+ {#if ex}{@const flagged=limits.filter(code=>code!=='knee-left'&&code!=='knee-right'&&stressedAreas(ex).includes(areaOf(code)))}{#if flagged.length}<p class="notice">{t('Навантажує позначені ділянки','Loads your flagged areas')}: {flagged.map(c=>optionLabel(limitOptions,c,lang)).join(', ')}. {t('Працюйте без болю; за дискомфорту зменште вагу або замініть вправу.','Keep it pain-free; with discomfort, reduce the load or choose an alternative.')}</p>{/if}{/if}
  {#if ex.kneeSensitive}<p class="notice">{t('Увага до коліна.','Knee-sensitive exercise.')} {ex.safety[lang]}</p>{/if}{#if active.ex.plan.notes}<p>{active.ex.plan.notes}</p>{/if}
  {#if previous}<details><summary>{t('Минуле тренування','Previous workout')}</summary>{#each workingResults(previous) as s}<p>{s.weight} {kg()} × {s.reps} · RIR {s.rir}</p>{/each}</details>{/if}
  </article>

@@ -4,10 +4,14 @@
  import EditorDialog from './EditorDialog.svelte';
  import {readinessLevel,type Readiness} from './coach';
  import type {Lang} from './catalog';
- let {lang,last,knees=['knee-left'],onstart,oncancel}:{lang:Lang;last?:Readiness;knees?:string[];onstart:(r:Readiness|null)=>void;oncancel:()=>void}=$props();
+ import {limitations,label} from './profile-options';
+ let {lang,last,limits=[],onstart,oncancel}:{lang:Lang;last?:Readiness;limits?:string[];onstart:(r:Readiness|null)=>void;oncancel:()=>void}=$props();
  const t=(uk:string,en:string)=>lang==='uk'?uk:en;
  // Starts from neutral values, not the previous check-in, so a skipped answer never repeats a bad day.
- let r=$state<Readiness>({sleep:untrack(()=>last?.sleep)??7.5,soreness:2,energy:3,knee:0});
+ let r=$state<Readiness>({sleep:untrack(()=>last?.sleep)??7.5,soreness:2,energy:3,knee:0,joints:{}});
+ let knees=$derived(limits.filter(x=>x.startsWith('knee'))),others=$derived(limits.filter(x=>!x.startsWith('knee')));
+ let worst=$derived(Math.max(r.knee,...Object.values(r.joints??{}).map(n=>n??0)));
+ const area=(code:string)=>label(limitations,code,lang);
  let level=$derived(readinessLevel(r));
  const scale=(n:number)=>Array.from({length:n},(_,i)=>i+1);
  const effects={good:['Звичайний план.','Normal plan.'],reduced:['Без збільшення ваги сьогодні.','No load increases today.'],poor:['−5 % ваги, +1 RIR, на один підхід менше у вправах з 3+ підходами.','−5% load, +1 RIR, one set fewer on exercises with 3+ sets.']} as const;
@@ -21,9 +25,11 @@
    <div class="scale">{#each scale(5) as n}<button type="button" aria-pressed={r.soreness===n} onclick={()=>r.soreness=n}>{n}</button>{/each}</div></fieldset>
   <fieldset><legend><Battery size={17}/>{t('Енергія (1 — дуже низька, 5 — висока)','Energy (1 very low – 5 high)')}</legend>
    <div class="scale">{#each scale(5) as n}<button type="button" aria-pressed={r.energy===n} onclick={()=>r.energy=n}>{n}</button>{/each}</div></fieldset>
-  {#if knees.length}<fieldset><legend>{knees.length>1?t('Коліна','Knees'):knees[0]==='knee-right'?t('Праве коліно','Right knee'):t('Ліве коліно','Left knee')} {t('(0 — без дискомфорту, 10 — дуже сильний)','(0 no discomfort – 10 severe)')}</legend>
+  {#if knees.length}<fieldset><legend>{knees.length>1?t('Коліна','Knees'):area(knees[0])} {t('(0 — без дискомфорту, 10 — дуже сильний)','(0 no discomfort – 10 severe)')}</legend>
    <div class="scale knee">{#each [0,...scale(10)] as n}<button type="button" aria-pressed={r.knee===n} onclick={()=>r.knee=n}>{n}</button>{/each}</div></fieldset>{/if}
-  {#if r.knee>=3}<p class="notice" role="note">{r.knee>=5?t('Розгляньте пропуск вправ із навантаженням на коліно. При гострому болю, набряку, нестабільності чи «заклинюванні» не тренуйтеся та зверніться до фахівця.','Consider skipping knee-loading exercises. With sharp pain, swelling, instability or locking, do not train and seek professional assessment.'):t('Вправи з навантаженням на коліно: −10 % ваги та RIR 3–4.','Knee-loading exercises: −10% load and RIR 3–4.')}</p>{/if}
+  {#each others as code}<fieldset><legend>{area(code)} {t('(0 — без дискомфорту, 10 — дуже сильний)','(0 no discomfort – 10 severe)')}</legend>
+   <div class="scale knee">{#each [0,...scale(10)] as n}<button type="button" aria-pressed={(r.joints?.[code]??0)===n} onclick={()=>r.joints={...r.joints,[code]:n}}>{n}</button>{/each}</div></fieldset>{/each}
+  {#if worst>=3}<p class="notice" role="note">{worst>=5?t('Розгляньте пропуск вправ, що навантажують цю ділянку. При гострому болю, набряку, нестабільності, онімінні чи «заклинюванні» не тренуйтеся та зверніться до фахівця.','Consider skipping exercises that load this area. With sharp pain, swelling, instability, numbness or locking, do not train and seek professional assessment.'):t('Вправи, що навантажують цю ділянку: −10 % ваги та RIR 3–4.','Exercises that load this area: −10% load and RIR 3–4.')}</p>{/if}
   <p class="result" data-level={level}><b>{level==='good'?t('Готовність: добра','Readiness: good'):level==='reduced'?t('Готовність: знижена','Readiness: reduced'):t('Готовність: низька','Readiness: low')}</b> · {effects[level][lang==='uk'?0:1]}</p>
   <p class="muted small">{t('Це авторегуляція навантаження, а не медична оцінка.','This is load autoregulation, not a medical assessment.')}</p>
   <div class="actions"><button type="button" class="primary big" onclick={()=>onstart($state.snapshot(r))}><Play size={17}/>{t('Застосувати й почати','Apply and start')}</button>

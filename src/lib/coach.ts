@@ -7,6 +7,7 @@ export type {Readiness};
 import {byId,type Exercise,type Lang} from './catalog';
 import type {Athlete,Measurement} from './repository';
 import {normalizeBodyGoal} from './profile-options';
+import {exerciseDiscomfort} from './joints';
 
 const DAY=86400000, WEEK=7*DAY;
 type Text={uk:string;en:string};
@@ -114,9 +115,11 @@ export function applyCoaching(session:Session,history:Session[],catalog:Exercise
    for(const s of work)if(!['discomfort','manual'].includes(s.reason)){if(loaded&&s.recommended!==null&&s.recommended>0)s.recommended=lower(s.recommended,.95);s.reason='readiness'}
    if(work.length>=3){const drop=work.at(-1)!;ex.sets=ex.sets.filter(s=>s!==drop);work=work.slice(0,-1)}
   }
-  if(readiness&&readiness.knee>=3&&def?.kneeSensitive){
+  // Discomfort in a flagged area this exercise loads (knee, lower back, shoulder, elbow, wrist, hip).
+  if(readiness&&def&&exerciseDiscomfort(def,readiness)>=3){
+   const knee=def.kneeSensitive&&readiness.knee>=3;
    plan.rir=Math.max(plan.rir,3);plan.rirMax=Math.max(plan.rirMax,4);
-   for(const s of work)if(s.reason!=='manual'){if(loaded&&s.recommended!==null&&s.recommended>0)s.recommended=lower(s.recommended,.9);s.reason='kneeCaution'}
+   for(const s of work)if(s.reason!=='manual'){if(loaded&&s.recommended!==null&&s.recommended>0)s.recommended=lower(s.recommended,.9);s.reason=knee?'kneeCaution':'jointCaution'}
   }
   // 3. Specific rep targets: model prediction, otherwise beat the logbook by one rep.
   work.forEach((s,i)=>{

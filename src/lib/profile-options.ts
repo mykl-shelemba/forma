@@ -22,7 +22,7 @@ export const bodyGoals:Option[]=[
 export const limitations:Option[]=[
  {value:'knee-left',uk:'Ліве коліно',en:'Left knee'},{value:'knee-right',uk:'Праве коліно',en:'Right knee'},
  {value:'lower-back',uk:'Поперек',en:'Lower back'},{value:'shoulder',uk:'Плече',en:'Shoulder'},
- {value:'elbow',uk:'Лікоть',en:'Elbow'},{value:'wrist',uk:'Зап’ястя',en:'Wrist'},{value:'hip',uk:'Кульшовий суглоб',en:'Hip'}
+ {value:'elbow',uk:'Лікоть',en:'Elbow'},{value:'wrist',uk:'Кисть / зап’ястя',en:'Hand / wrist'},{value:'hip',uk:'Кульшовий суглоб',en:'Hip'}
 ];
 export const label=(options:Option[],value:string,lang:'uk'|'en')=>options.find(o=>o.value===value)?.[lang]??value;
 
@@ -48,7 +48,7 @@ export function parseLimitations(text:string):string[]{
  if(/попер|lower back|спин/i.test(text??''))found.push('lower-back');
  if(/плеч|shoulder/i.test(text??''))found.push('shoulder');
  if(/лік|elbow/i.test(text??''))found.push('elbow');
- if(/зап.ястя|wrist/i.test(text??''))found.push('wrist');
+ if(/зап.ястя|кист|wrist|hand/i.test(text??''))found.push('wrist');
  if(/кульш|hip/i.test(text??''))found.push('hip');
  return found;
 }

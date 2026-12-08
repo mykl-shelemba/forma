@@ -5,7 +5,8 @@
   import {cloudStatus,syncNow,resolveConflict} from './cloud'
   import {readJournal,lockAccount} from './repository'
   import type {Lang} from './catalog'
-  let {lang}:{lang:Lang;onaccountchange?:()=>void}=$props()
+  let {lang,photos,onphotos}:{lang:Lang;onaccountchange?:()=>void;photos?:{enabled:boolean;pending:number;used:number|null;error:string};onphotos?:(enabled:boolean)=>void}=$props()
+  const mb=(n:number)=>(n/1024/1024).toFixed(1)
   let address=$state(''),password=$state(''),member=$state(''),busy=$state(false),message=$state(''),register=$state(false),resolution=$state<'cloud'|'local'|null>(null)
   const t=(uk:string,en:string)=>lang==='uk'?uk:en
   const states={
@@ -56,6 +57,10 @@
         <div class="actions"><button onclick={()=>resolution='local'}>{t('Залишити локальний','Keep device version')}</button><button onclick={()=>resolution='cloud'}>{t('Залишити хмарний','Keep cloud version')}</button></div>
       {/if}
     {/if}
+    {#if photos&&onphotos}<div class="photos"><label class="inline"><input type="checkbox" checked={photos.enabled} onchange={e=>onphotos(e.currentTarget.checked)}/>{t('Резервувати фото прогресу в хмарі (приватно)','Back up progress photos to the cloud (private)')}</label>
+     <p>{t('Фото стискаються до ≤1 МБ і доступні лише вашому обліковому запису. Безкоштовний план Supabase — 1 ГБ; завантаження зупиняються на 900 МБ.','Photos are compressed to ≤1 MB and visible only to your account. The Supabase free plan has 1 GB; uploads stop at 900 MB.')}</p>
+     {#if photos.enabled}<p role="status">{t('Використано','Used')} {photos.used===null?'—':mb(photos.used)} {t('МБ з 1024','MB of 1024')}{photos.pending?' · '+t('Очікують завантаження','Waiting to upload')+': '+photos.pending:''}</p>{/if}
+     {#if photos.error}<p role="alert">{photos.error}</p>{/if}</div>{/if}
   {:else}
     <p>{t('Увійдіть, щоб синхронізувати журнал між пристроями. Гостьовий журнал зберігається окремо. Перенести його можна через резервну копію.','Sign in to sync your journal across devices. The guest journal stays separate. You can transfer it with a backup.')}</p>
     <form onsubmit={e=>{e.preventDefault();void action(submit)}}>
@@ -71,4 +76,4 @@
   .account{padding:24px;margin-top:18px}.account h2,.actions,.actions button{display:flex;align-items:center;gap:10px}.actions{flex-wrap:wrap}
   p{color:var(--muted);margin:12px 0}.account form{display:grid;gap:14px;max-width:28rem}.account label{display:grid;gap:6px}
   .account button{min-height:44px;padding:8px 14px;border:1px solid var(--line,#8886);border-radius:8px}.account :is(p,label){overflow-wrap:anywhere}
-</style>
+.photos{border-top:1px solid var(--border);margin-top:14px;padding-top:12px}.photos .inline{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:600}.photos p{font-size:.85rem;color:var(--muted)}</style>

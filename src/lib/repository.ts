@@ -14,10 +14,10 @@ export const athleteSchema = z.object({
   bench:z.string(),deadlift:z.string(),curl:z.string(),squat:z.string(),limitation:z.string()
 });
 export type Athlete=z.infer<typeof athleteSchema>;
-export interface Measurement {time:number;weight:number;waist:number;fat:number;neck:number;arm:number; chest?:number; shoulder?:number; thigh?:number; calf?:number; hip?:number; formula?:'male'|'female'; photo?:string}
+export interface Measurement {time:number;weight:number;waist:number;fat:number;neck:number;arm:number; chest?:number; shoulder?:number; thigh?:number; calf?:number; hip?:number; formula?:'male'|'female'; photo?:string; storagePath?:string}
 export interface Journal {
   revision:number; lang:Lang; dark:boolean; athlete:Athlete; programs:Program[]; programId:string; custom:Exercise[];
-  active:Session|null; history:Session[]; measurements:Measurement[]; firstDay:number; chosenDay:string; lastBackup?:number; goals?:Goal[]; coachDismissed?:string[];
+  active:Session|null; history:Session[]; measurements:Measurement[]; firstDay:number; chosenDay:string; lastBackup?:number; goals?:Goal[]; coachDismissed?:string[]; cloudPhotos?:boolean;
 }
 export function initialJournal():Journal {
   const program=seedProgram();
