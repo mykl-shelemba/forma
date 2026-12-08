@@ -15,7 +15,7 @@ import Account from '../lib/Account.svelte';
 import Readiness from '../lib/Readiness.svelte';
 import PlanAdvice from '../lib/PlanAdvice.svelte';
 import {startBaselineSession} from '../lib/baseline';
-import {uploadPhoto,usage} from '../lib/photos';
+import {uploadPhoto,usage,localPhoto,migrateLegacyPhotos,pruneLocalPhotos} from '../lib/photos';
 import {cloudConfigured} from '../lib/cloud-client';
 import {approaches,label,normalizeApproach,parseLimitations} from '../lib/profile-options';
 import {applyCoaching,coachMessages,type Readiness as Checkin} from '../lib/coach';
@@ -27,6 +27,7 @@ const nav=[{id:'today',uk:'Сьогодні',en:'Today',icon:LayoutDashboard},{i
 const t=(u:string,e:string)=>lang==='uk'?u:e;
 let queue=Promise.resolve();
 async function reload(){await queue;journal=await readJournal();ready=true;
+ try{const legacy=await migrateLegacyPhotos(journal);if(legacy)save(legacy);await pruneLocalPhotos(journal.photos??[])}catch{/* Photos stay where they were; retried on next load. */}
  if(import.meta.env.DEV && !journal.revision && !import.meta.env.PUBLIC_SUPABASE_URL){try{const res=await fetch('/__local-athlete');if(res.ok){const profile=athleteSchema.parse((await res.json()).athlete);athlete(profile);await queue}}catch{/* Manual import remains available. */}}
 }
 function save(change:Partial<Journal>){if(!ready||issue)return; journal={...journal,...change,revision:journal.revision+1};const snapshot=$state.snapshot(journal);saving++;
@@ -36,14 +37,15 @@ async function applyUpdate(){if(journal.active)return;await queue;const reg=awai
  navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true});reg.waiting.postMessage('skip-waiting')}
 // Optional photo backup: uploads local photos that have no cloud copy yet, one at a time, through the normal save queue.
 let photoState=$state({used:null as number|null,error:''}),uploading=false;
-let pendingPhotos=$derived(journal.measurements.filter(m=>m.photo&&!m.storagePath).length);
+let pendingPhotos=$derived((journal.photos??[]).filter(p=>!p.storagePath).length);
 async function backupPhotos(){
  if(uploading||!ready||!journal.cloudPhotos||!cloudConfigured||!navigator.onLine)return;uploading=true;
  try{photoState.used=await usage();if(photoState.used===null)return;photoState.error='';
-  for(const m of journal.measurements.filter(x=>x.photo&&!x.storagePath)){
-   const done=await uploadPhoto(m.time,m.photo!,photoState.used);
+  for(const p of (journal.photos??[]).filter(x=>!x.storagePath)){
+   const file=await localPhoto(p.time);if(!file)continue;
+   const done=await uploadPhoto(p.time,file.full,photoState.used);
    if(!done){photoState.error=t('Досягнуто ліміту 900 МБ. Нові фото залишаються лише на пристрої.','The 900 MB limit is reached. New photos stay on this device only.');break}
-   photoState.used+=done.size;save({measurements:journal.measurements.map(x=>x.time===m.time?{...x,storagePath:done.path}:x)});await queue}
+   photoState.used+=done.size;save({photos:(journal.photos??[]).map(x=>x.time===p.time?{...x,storagePath:done.path}:x)});await queue}
  }catch{photoState.error=t('Не вдалося завантажити фото. Спробуємо пізніше; локальні фото в безпеці.','Photo upload failed. It will retry later; local photos are safe.')}finally{uploading=false}}
 $effect(()=>{if(ready&&journal.cloudPhotos&&pendingPhotos)void backupPhotos()});
 function go(id:string){page=id;window.location.hash=id;window.scrollTo(0,0)}
@@ -84,7 +86,7 @@ function athlete(a:Athlete){const {weight,waist,arm,neck,fat}=a;const record={ti
 {:else if page==='exercises'}<Exercises exercises={catalog} {lang} oncreate={e=>save({custom:[...journal.custom,e]})}/>
 {:else if page==='profile'}<Profile athlete={journal.athlete} {lang} onsave={athlete}/>{#if program}<PlanAdvice {program} athlete={journal.athlete} history={journal.history} exercises={catalog} {lang}/>{/if}<Backups {journal} {lang} onrestore={save}/><Account {lang} onaccountchange={reload} photos={{enabled:!!journal.cloudPhotos,pending:pendingPhotos,used:photoState.used,error:photoState.error}} onphotos={enabled=>{save({cloudPhotos:enabled});if(enabled)void backupPhotos()}}/>
 {:else if page==='progress'}{#await import('../lib/Progress.svelte') then module}<module.default {journal} exercises={catalog} {lang} onchange={save} onduplicate={d=>{if(!journal.active){save({active:startSession(d,journal.history,{bodyWeight:journal.athlete.weight,catalog})});go('workout')}}}/>{/await}
-{:else if page==='workout'&&journal.active}<Workout session={journal.active} exercises={catalog} history={journal.history} {lang} onsave={s=>save({active:s})} onfinish={complete} onclose={()=>go('today')} programDay={program?.days.find(d=>d.id===journal.active?.dayId)} onprogram={changeDay} limits={parseLimitations(journal.athlete.limitation)}/>
+{:else if page==='workout'&&journal.active}<Workout session={journal.active} exercises={catalog} history={journal.history} {lang} onsave={s=>save({active:s})} onfinish={complete} onclose={()=>go('today')} programDay={program?.days.find(d=>d.id===journal.active?.dayId)} onprogram={changeDay} limits={parseLimitations(journal.athlete.limitation)} onphoto={p=>save({photos:[...(journal.photos??[]),p]})}/>
 {:else}<Dashboard {lang} {program} {day} athlete={journal.athlete} exercises={catalog} history={journal.history} active={!!journal.active} {week} frequency={journal.athlete.frequency} onstart={start} {messages} ondismiss={dismiss} onselect={id=>save({chosenDay:id})} onprogram={()=>go('program')} onprogress={()=>go('progress')}/>{/if}
 {:else}<p>{t('Відкриваємо журнал…','Opening journal…')}</p>{/if}
 {#if checkin}<Readiness {lang} last={lastCheckin} limits={parseLimitations(journal.athlete.limitation)} onstart={r=>begin(checkin?.deload??false,r)} oncancel={()=>checkin=null}/>{/if}</main></div>

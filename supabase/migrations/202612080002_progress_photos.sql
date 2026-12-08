@@ -1,9 +1,9 @@
 -- Optional cloud backup for progress photos.
 -- Private bucket; each user can only read, write and delete files inside a folder named after their user id.
--- Files are compressed WebP/JPEG, at most 1 MB each. The free plan includes 1 GB of storage.
+-- Files are re-encoded WebP/JPEG (location metadata removed), at most 10 MB each. The free plan includes 1 GB of storage.
 begin;
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('progress-photos', 'progress-photos', false, 1048576, array['image/webp','image/jpeg'])
+values ('progress-photos', 'progress-photos', false, 10485760, array['image/webp','image/jpeg'])
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists progress_photos_select on storage.objects;

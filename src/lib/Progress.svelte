@@ -4,7 +4,7 @@ import {type Exercise,type Lang,labels} from './catalog';
 import {type Day,workingResults} from './training';
 import {performance,duration} from './analytics';
 import Trend from './Trend.svelte';import Goals from './Goals.svelte';import Records from './Records.svelte';import CoachPanel from './CoachPanel.svelte';
-import {coachMessages,plannedVolume,loggedVolume,groupNames,volumeRange} from './coach';import Anatomy from './Anatomy.svelte';import Measurements from './Measurements.svelte';import History from './History.svelte';
+import {coachMessages,plannedVolume,loggedVolume,groupNames,volumeRange} from './coach';import Anatomy from './Anatomy.svelte';import Measurements from './Measurements.svelte';import ProgressPhotos from './ProgressPhotos.svelte';import History from './History.svelte';
 let {journal,exercises,lang,onchange,onduplicate}:{journal:Journal;exercises:Exercise[];lang:Lang;onchange:(s:Partial<Journal>)=>void;onduplicate:(d:Day)=>void}=$props();
 const t=(u:string,e:string)=>lang==='uk'?u:e;let period=$state('30'),low=$state(''),high=$state(''),id=$state('bench'),stat=$state<'max'|'load'|'volume'|'reps'>('load'),target=$state(0),mode=$state('primary');
 let from=$derived(period==='custom'?(low?+new Date(low+'T00:00:00'):0):period==='all'?0:Date.now()-Number(period)*86400000),to=$derived(period==='custom'&&high?+new Date(high+'T23:59:59.999'):Infinity);
@@ -30,6 +30,6 @@ let loads=$derived.by(()=>{const result:Record<string,number>={};const boundary=
 <p class="vnote">{t('Робочі підходи на групу м’язів: основна = 1, допоміжна = 0,5. Типовий діапазон для гіпертрофії ≈10–20 підходів на тиждень (Schoenfeld та ін., 2017). Це орієнтир, а не вимога.','Working sets per muscle group: primary = 1, secondary = 0.5. Typical hypertrophy range ≈10–20 sets/week (Schoenfeld et al., 2017). A guide, not a requirement.')}</p>
 <div class="scroll"><table class="vtable"><thead><tr><th>{t('Група','Group')}</th><th>{t('План','Planned')}</th><th>{t('Цей тиждень','This week')}</th><th>{t('Оцінка','Check')}</th></tr></thead><tbody>{#each Object.entries(groupNames) as [g,label]}{@const n=planned[g]??0}{@const r=volumeRange(g)}<tr><th>{label[lang]}</th><td>{sets(n)}</td><td>{sets(thisWeek[g])}</td><td>{n<r.min?t('↓ нижче','↓ below'):n>r.max?t('↑ вище','↑ above'):t('✓ у межах','✓ in range')}</td></tr>{/each}</tbody></table></div></section>
 <Records history={journal.history} {exercises} {lang}/>
-<Measurements {journal} {lang} {from} {to} {onchange}/><History history={journal.history} {exercises} {lang} active={!!journal.active} onhistory={history=>onchange({history})} {onduplicate}/>
+<Measurements {journal} {lang} {from} {to} {onchange}/><ProgressPhotos {journal} {lang} {onchange}/><History history={journal.history} {exercises} {lang} active={!!journal.active} onhistory={history=>onchange({history})} {onduplicate}/>
 
 <style>.vnote{color:var(--muted);font-size:.85rem}.vtable{width:100%;border-collapse:collapse;font-size:.88rem}.vtable th,.vtable td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums}.vtable tbody th{font-weight:550}</style>

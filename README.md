@@ -194,6 +194,12 @@ Nothing upgrades to a paid plan automatically. The app uses no paid APIs or AI s
 
 - **Background timer alerts:** browsers suspend pages in the background. The countdown is always correct when you come back, but sound and vibration only fire while the page is open. System notifications depend on the OS (iOS requires an installed PWA; vibration isn't supported on iOS).
 - **Wake Lock** keeps the screen on during a workout only where the Screen Wake Lock API exists.
-- **Cloud progress photos** are opt-in (Profile → Cloud sync → "Back up progress photos to the cloud"). They need the migration `supabase/migrations/202612080002_progress_photos.sql` to be run once in the Supabase SQL editor. Photos are re-encoded to WebP/JPEG, at most 1280 px and 1 MB, and stored in a private bucket that only the owner can read or write. Uploads stop at 900 MB of the 1 GB free tier. Other devices download a photo on demand, and deleting a photo removes it from both the device and the cloud. Without the toggle, photos stay on the device only. Only the storage path syncs, never the image bytes in journal rows. Covered by unit tests, but not yet tested against a live Supabase project.
+- **Progress photos** (Progress → Progress photos, or "Add post-workout photo" on the workout summary).
+  - Photos are re-encoded at up to 4096 px and at most 10 MB, which also removes location metadata.
+  - They are stored on the device outside the journal record, with only metadata in the journal, so photos are **not included in JSON backups**.
+  - Cloud backup is opt-in: Profile → Cloud sync → "Back up progress photos to the cloud". It needs `supabase/migrations/202612080002_progress_photos.sql` to be run in the Supabase SQL editor.
+  - Cloud photos go to a private bucket that only the owner can access. Uploads stop at 900 MB of the 1 GB free tier, roughly 250–400 photos.
+  - Other devices download a photo on tap. Deleting a photo removes it from both the device and the cloud.
+  - Not yet tested against a live Supabase project.
 - **Personal records** (Progress → Personal records) are derived from synced history, so they always match edited data. They are not separate cloud rows; the `personal_records` table is unused.
 - Body-fat %, lean mass, FFMI and e1RM are **estimates**. The muscle heatmap shows relative logged sets, not growth, recovery or readiness.

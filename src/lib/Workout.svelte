@@ -9,11 +9,13 @@
  import {stressedAreas,areaOf} from './joints';
  import {limitations as limitOptions,label as optionLabel} from './profile-options';
  import {evidence} from './evidence';
+ import PhotoButton from './PhotoButton.svelte';
+ import type {ProgressPhoto} from './repository';
  import { exercises as defaults,labels,type Lang,type Exercise } from './catalog';
  import { current,dayName,explain,remaining,completeSet,comparable,workingResults,pendingSet,newPrescription,sessionExercise,finishSession,sessionStats,closeRest,pauseRest,resumeRest,
  type Day,type Session } from './training';
- interface Props {session:Session;history:Session[];lang:Lang;exercises?:Exercise[];onsave:(s:Session)=>void;onfinish:(s:Session)=>void;onclose:()=>void;programDay?:Day;onprogram?:(day:Day)=>void;limits?:string[]}
- let {session,history,lang,exercises=defaults,onsave,onfinish,onclose,programDay,onprogram,limits=[]}:Props=$props();
+ interface Props {session:Session;history:Session[];lang:Lang;exercises?:Exercise[];onsave:(s:Session)=>void;onfinish:(s:Session)=>void;onclose:()=>void;programDay?:Day;onprogram?:(day:Day)=>void;limits?:string[];onphoto?:(p:ProgressPhoto)=>void}
+ let {session,history,lang,exercises=defaults,onsave,onfinish,onclose,programDay,onprogram,limits=[],onphoto}:Props=$props();
  const t=(uk:string,en:string)=>lang==='uk'?uk:en;
  let active=$derived(current(session)), ex=$derived(exercises.find(e=>e.id===active?.ex.plan.exerciseId));
  let previous=$derived(active?comparable(active.ex.plan,history,session.dayId)[0]:null);
@@ -87,6 +89,7 @@
  <article class="box summary">
  <h2>{dayName({name:session.dayName},lang)}</h2>
  <SessionReview {session} {history} {lang} {exercises} {onsave}/>
+ {#if onphoto}<div class="afterphoto"><p>{t('Фото прогресу (необов’язково)','Progress photo (optional)')}</p><PhotoButton {lang} session={session.id} label={t('Додати фото після тренування','Add post-workout photo')} onadd={onphoto}/></div>{/if}
  <div class="actions">{#if active}<button onclick={()=>pane='work'}>{t('Продовжити','Continue')}</button>{/if}<button class="primary" onclick={finish}><Check size={18}/>{t('Зберегти тренування','Save workout')}</button></div>
  </article>
  {:else if active && ex}
@@ -139,6 +142,7 @@
 <style>
  .workout{display:grid;gap:16px;max-width:1120px;margin:auto;color:var(--text);padding-bottom:32px}.whead,.toolbar,.actions,.orderrow,.inline,.tabs,.eyebrow,.toolbar span{display:flex;align-items:center;gap:9px}.whead{justify-content:space-between}.whead p,.eyebrow{margin:0;color:var(--muted);font-size:.85rem;font-weight:650}.whead h1,.box h2{margin:.3em 0;letter-spacing:-.04em}.whead h1{font-size:clamp(1.7rem,4vw,2.6rem)}.box h2{font-size:1.55rem}.toolbar,.actions{flex-wrap:wrap}.toolbar span{margin-right:auto}.box{padding:clamp(16px,2.5vw,28px);border:1px solid var(--border);border-radius:16px;background:var(--surface);min-width:0}.wgrid{display:grid;grid-template-columns:1.12fr 1fr;gap:16px;align-items:start}.workout button{border:1px solid var(--border);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 13px;color:var(--text);background:var(--surface);cursor:pointer;font:inherit;font-weight:550;font-size:.88rem}.workout button:disabled{opacity:.45}.workout button.primary,.tabs button.on{background:var(--text);color:var(--surface);border-color:transparent}.workout .complete{margin-top:16px;background:#c32928;color:#fff}.complete,.full{width:100%}.full{margin-top:8px}.diagram{margin:14px 0;background:var(--bg);border-radius:12px;padding:12px;display:grid;place-items:center;min-height:160px}.diagram :global(svg){max-height:230px;width:100%}.tabs{gap:4px;margin-top:12px}.tabs button{border-radius:20px;min-height:40px}.workout small,.reason,.workout th,.rest p{color:var(--muted)}.workout small{line-height:1.5}.workout label{display:grid;gap:5px;margin:12px 0 6px;font-size:.84rem;font-weight:600}.workout input,.workout select{background:var(--bg);color:var(--text);width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;min-height:44px;font:inherit}.set input{font-size:1.35rem;font-weight:650}.pair,.editset{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.prescribed strong{font-size:1.6rem}.prescribed strong,.prescribed small{display:block}.prescribed{background:var(--bg);padding:14px;border-radius:10px;margin:14px 0}.reason,.notice{font-size:.92rem}.notice{padding:10px 12px;border-left:3px solid #dc2626;background:var(--bg)}.adjust{display:flex;gap:5px}.adjust button{flex:1}.workout details{border-top:1px solid var(--border);padding:12px 0;margin-top:12px}.workout summary{cursor:pointer;font-weight:600}.workout .inline{display:flex}.inline input{width:auto;min-height:0}.rest{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:14px}.rest p{margin:3px 0}.ring{width:90px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#dc2626 var(--angle),var(--border) 0)}.ring strong{width:calc(100% - 8px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;background:var(--surface);font-size:1.45rem;font-variant-numeric:tabular-nums}.clock{grid-column:1/-1}.orderrow{padding:8px 0;border-bottom:1px solid var(--border)}.orderrow span{margin-right:auto}.scroll{overflow:auto}.workout table{border-collapse:collapse;width:100%;text-align:left;font-size:.9rem}.workout td,.workout th{padding:8px 5px;border-bottom:1px solid var(--border)}.scroll+.actions{margin-top:12px}.editset{grid-template-columns:repeat(4,minmax(0,1fr))}.editset button{grid-column:1/-1}
  /* Pin the rest timer above the bottom navigation so it stays visible after logging a set. */
+ .afterphoto{margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}.afterphoto p{margin:0 0 8px;font-weight:600}
  .summary .actions{margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
  @media(max-width:700px){.summary .actions{display:grid;grid-template-columns:1fr}.summary .actions button{min-height:52px;justify-content:center}}
  .why summary{cursor:pointer;color:var(--muted);font-size:.82rem;min-height:32px}.why p{font-size:.8rem;color:var(--muted);margin:4px 0}.why cite{display:block;font-style:normal;opacity:.8}

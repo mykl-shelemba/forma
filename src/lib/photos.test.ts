@@ -30,3 +30,12 @@ describe('cloud progress photos',()=>{
   expect(mergeMeasurement(undefined,{...base,storagePath:path})).toEqual({...base,storagePath:path});
  });
 });
+
+describe('progress photo gallery metadata',()=>{
+ it('syncs the photo list with workout links and rejects duplicates',()=>{
+  const photos=[{time:5,session:'s1'},{time:6,storagePath:photoPath(uid,6)}];
+  const back=parseJournal(decodeJournal(encodeJournal({...initialJournal(),photos}),1));
+  expect(back.photos).toEqual(photos);
+  expect(()=>parseJournal({...initialJournal(),photos:[{time:5},{time:5}]})).toThrow();
+ });
+});

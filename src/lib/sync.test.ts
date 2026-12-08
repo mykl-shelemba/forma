@@ -26,7 +26,7 @@ describe('offline journal',()=>{
     const journal={...initialJournal(),revision:17,lang:'en',id:1}
     await old.table('journals').put(journal);old.close()
     expect(await readJournal()).toMatchObject(journal)
-    expect((await openJournal()).verno).toBe(2)
+    expect((await openJournal()).verno).toBe(3)
   })
   it('writes journal and outbox atomically and rejects stale writes',async()=>{
     api.owner=crypto.randomUUID()

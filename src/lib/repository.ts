@@ -15,9 +15,12 @@ export const athleteSchema = z.object({
 });
 export type Athlete=z.infer<typeof athleteSchema>;
 export interface Measurement {time:number;weight:number;waist:number;fat:number;neck:number;arm:number; chest?:number; shoulder?:number; thigh?:number; calf?:number; hip?:number; formula?:'male'|'female'; photo?:string; storagePath?:string}
+/** Photo metadata syncs with the journal; the image itself lives in the photoFiles table (and optionally Supabase Storage). */
+export interface ProgressPhoto {time:number;session?:string;storagePath?:string}
+export interface PhotoFile {time:number;full:Blob;thumb:Blob}
 export interface Journal {
   revision:number; lang:Lang; dark:boolean; athlete:Athlete; programs:Program[]; programId:string; custom:Exercise[];
-  active:Session|null; history:Session[]; measurements:Measurement[]; firstDay:number; chosenDay:string; lastBackup?:number; goals?:Goal[]; coachDismissed?:string[]; cloudPhotos?:boolean;
+  active:Session|null; history:Session[]; measurements:Measurement[]; firstDay:number; chosenDay:string; lastBackup?:number; goals?:Goal[]; coachDismissed?:string[]; cloudPhotos?:boolean; photos?:ProgressPhoto[];
 }
 export function initialJournal():Journal {
   const program=seedProgram();
@@ -32,10 +35,13 @@ export class LocalStore extends Dexie {
   journals!:Table<Journal & {id:number},number>;
   outbox!:Table<PendingMutation,number>;
   sync!:Table<CloudState,number>;
+  photoFiles!:Table<PhotoFile,number>;
   constructor(readonly owner:string){
     super(owner==='guest'?'forma-training-log':'forma-training-account-'+owner);
     this.version(1).stores({journals:'id'});
     this.version(2).stores({journals:'id',outbox:'++seq,&id',sync:'id'});
+    // Photos are kept out of the journal record so saving a set never rewrites megabytes of images.
+    this.version(3).stores({journals:'id',outbox:'++seq,&id',sync:'id',photoFiles:'time'});
   }
 }
 let opened:Promise<LocalStore>|undefined;

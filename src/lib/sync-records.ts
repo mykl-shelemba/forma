@@ -15,7 +15,7 @@ export function encodeJournal(j:Journal):Entity[] {
     rows.push({table,key,parent,pos,data:{...data} as ObjectBody})
   }
   append('profiles','profile',j.athlete)
-  append('app_settings','settings',{lang:j.lang,dark:j.dark,firstDay:j.firstDay,chosenDay:j.chosenDay,programId:j.programId,activeId:j.active?.id??null,goals:j.goals,coachDismissed:j.coachDismissed,cloudPhotos:j.cloudPhotos})
+  append('app_settings','settings',{lang:j.lang,dark:j.dark,firstDay:j.firstDay,chosenDay:j.chosenDay,programId:j.programId,activeId:j.active?.id??null,goals:j.goals,coachDismissed:j.coachDismissed,cloudPhotos:j.cloudPhotos,photos:j.photos})
   j.custom.forEach((e,i)=>append('exercises',e.id,e,i))
   j.measurements.forEach((m,i)=>{
     const data={...m} as ObjectBody
@@ -61,7 +61,7 @@ export function decodeJournal(rows:Entity[],revision:number):Journal {
   for(const items of grouped.values())items.sort((a,b)=>a.pos-b.pos||a.key.localeCompare(b.key))
   const get=(table:EntityTable,parent:string|null=null)=>grouped.get(JSON.stringify([table,parent]))??[]
   const data=<T>(r:Entity)=>r.data as T
-  const settings=data<Pick<Journal,'lang'|'dark'|'firstDay'|'chosenDay'|'programId'|'goals'|'coachDismissed'|'cloudPhotos'>&{activeId:string|null}>(get('app_settings')[0])
+  const settings=data<Pick<Journal,'lang'|'dark'|'firstDay'|'chosenDay'|'programId'|'goals'|'coachDismissed'|'cloudPhotos'|'photos'>&{activeId:string|null}>(get('app_settings')[0])
   const programs=get('workout_programs').map(p=>({...data<Program>(p),days:get('workout_days',p.key).map(d=>({...data<Day>(d),items:get('exercise_prescriptions',d.key).map(x=>data<Prescription>(x))}))}))
   const sessions=get('workout_sessions').map(s=>({...data<Session>(s),exercises:get('exercise_sessions',s.key).map(e=>({...data<SessionExercise>(e),sets:get('set_logs',e.key).map(x=>data<LoggedSet>(x))}))}))
   const {activeId,...prefs}=settings
