@@ -84,6 +84,30 @@ All rules are in `src/lib/training.ts`. Every recommendation carries a reason co
 
 **Knee-sensitive exercises** are marked, carry a safety note, default to RIR 3–4 and never auto-increase after logged discomfort. Heavy barbell squats are not in the default program. If you report sharp pain, swelling, instability or locking, the app tells you to stop and get a professional assessment. Nothing in the app is medical advice.
 
+## Coaching engine (`src/lib/coach.ts`)
+
+The engine adds goal-directed coaching on top of the logbook rules above. It is deterministic, runs on the device, and cites its sources (`src/lib/evidence.ts`, shown under **Why?** in the app). It never overrides safety rules: pain, deload, "reduce" and manual targets are never raised.
+
+- **Strength model.** For each barbell lift it computes a session's best RIR-adjusted e1RM `w × (1 + (reps + RIR)/30)`, using only sets with reps + RIR ≤ 12. Sessions are smoothed with an exponentially weighted average (half-life of 3 sessions), and the trend is fitted over 8 weeks. It needs at least 2 sessions.
+- **Weights.** The double-progression rules decide the direction. The model can only *brake* a load toward what your recent performance supports (never more than 2 increments below last time). It can also *calibrate* an unknown barbell load. It never raises a load.
+- **Reps.** Every working set gets a specific rep target, e.g. "90 kg × 6 (range 5–6)". With a model, the target is the reps predicted at the target RIR (inverse Epley). Otherwise it is "beat last time by one rep". After an intra-workout adjustment, the target follows what you actually did.
+- **Readiness check-in** (optional, before each workout): sleep, soreness, energy and left-knee status.
+  - *Reduced* readiness → no load increases today.
+  - *Low* readiness → −5% load, +1 RIR, one set fewer on exercises with 3+ sets.
+  - Knee ≥ 3/10 → knee-sensitive exercises get −10% load and RIR 3–4.
+  - Knee ≥ 5 → the app advises skipping them. Sharp pain, swelling, instability or locking → stop and get a professional assessment.
+- **Weekly volume** per muscle group: primary muscles count 1 set, secondary 0.5. It is compared with the commonly supported ~10–20 hard sets/week (Schoenfeld 2017) as a guide only; the program is never changed automatically.
+- **Goals** are proposed from your profile and history, and you can edit them.
+  - Lifts: e1RM +2.5% over 12 weeks for 5+ training years, a *heuristic* because gains slow with training age.
+  - Body weight: hold 80–82 kg.
+  - Waist: −2 cm.
+  - Progress shows the current value, the projection and a status. Goals never raise loads; falling behind while fatigue signs appear points to a deload, not to more weight.
+- **Body composition:** 7-day average weight and its weekly % change. Losing faster than 0.5%/week triggers a warning (Garthe 2011). Waist trend, waist-to-height ratio, and a general protein range of 1.6–2.2 g/kg/day (Morton 2018).
+
+Sources: Schoenfeld et al. 2017; Zourdos et al. 2016; Helms et al. 2016; Refalo et al. 2023; Morton et al. 2018; Garthe et al. 2011; Hodgdon & Beckett 1984; Ashwell et al. 2012; Kouri et al. 1995; Bell et al. 2023; Watson et al. 2015.
+
+**This is training guidance, not medical, dietetic or physiotherapy advice.** All body-composition and strength figures are estimates.
+
 ## Volume conventions
 
 `volume = Σ effective load × reps` over completed **working** sets (warm-ups excluded):
@@ -149,5 +173,6 @@ Nothing upgrades to a paid plan automatically. The app uses no paid APIs or AI s
 - **Background timer alerts:** browsers suspend pages in the background. The countdown is always correct when you come back, but sound and vibration only fire while the page is open. System notifications depend on the OS (iOS requires an installed PWA; vibration isn't supported on iOS).
 - **Wake Lock** keeps the screen on during a workout only where the Screen Wake Lock API exists.
 - **Progress photos** are stored only on the device and excluded from sync and cloud storage. There is no cloud photo upload yet.
-- **Personal records** are derived from history, so they always match edited data, and are not stored as separate cloud rows. The `personal_records` table exists for future use.
+- **Personal records** (Progress → Personal records) are derived from history, so they always match edited data, and are not stored as separate cloud rows. The `personal_records` table exists for future use.
+- **Not yet implemented:** calibrating machine loads from the first logged set, reducing warm-ups based on which muscles are already warm (currently decided by exercise order), and cloud progress photos.
 - Body-fat %, lean mass, FFMI and e1RM are **estimates**. The muscle heatmap shows relative logged sets, not growth, recovery or readiness.

@@ -4,6 +4,7 @@ import {encodeJournal,changes,type Entity} from './sync-records';
 import {cloudClient,offlineOwner} from './cloud-client';
 import {seedProgram,type Program,type Session} from './training';
 import type {Exercise,Lang} from './catalog';
+import type {Goal} from './coach';
 
 export const athleteSchema = z.object({
   name:z.string().trim().min(1).max(64), age:z.number().int().min(0).max(120),
@@ -16,7 +17,7 @@ export type Athlete=z.infer<typeof athleteSchema>;
 export interface Measurement {time:number;weight:number;waist:number;fat:number;neck:number;arm:number; chest?:number; shoulder?:number; thigh?:number; calf?:number; hip?:number; formula?:'male'|'female'; photo?:string}
 export interface Journal {
   revision:number; lang:Lang; dark:boolean; athlete:Athlete; programs:Program[]; programId:string; custom:Exercise[];
-  active:Session|null; history:Session[]; measurements:Measurement[]; firstDay:number; chosenDay:string; lastBackup?:number;
+  active:Session|null; history:Session[]; measurements:Measurement[]; firstDay:number; chosenDay:string; lastBackup?:number; goals?:Goal[]; coachDismissed?:string[];
 }
 export function initialJournal():Journal {
   const program=seedProgram();

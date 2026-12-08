@@ -24,13 +24,14 @@ export const phaseName=(phase:Phase,lang:Lang)=>lang==='en'?phase.name:phaseTran
 export interface LoggedSet {
   id: string; status: 'pending'|'done'|'skipped'; weight: number|null; reps: number|null;
   rir: number|null; pain: number; recommended: number|null; min: number; max: number;
-  rest: number; warmup: boolean; reason: Reason;
+  rest: number; warmup: boolean; reason: Reason; targetReps?: number;
 }
+export interface Readiness {sleep:number;soreness:number;energy:number;knee:number;level?:'good'|'reduced'|'poor'}
 export interface SessionExercise { weightType?:LoadType; count?:number; plan: Prescription; sets: LoggedSet[] }
 export interface RestTimer { end: number|null; remaining: number; duration: number; started?: number; elapsed?:number; setId?:string; exerciseId?:string }
 export interface Session {
   id: string; dayId: string; dayName: string; started: number; finished: number|null;
-  exercises: SessionExercise[]; paused: boolean; timer: RestTimer|null; resumeTimer?:boolean; pausedAt?: number; pausedMs?: number; originalDay?:Day; bodyWeight?:number; poorRecovery?:boolean; fatigue?:boolean; nextDeload?:{accepted:boolean;volumePercent:number;loadPercent:number}; notes?:string; difficulty?:number; week?:number; deload?:boolean; restLog?:{exerciseId:string;setId:string;seconds:number}[];
+  exercises: SessionExercise[]; paused: boolean; timer: RestTimer|null; resumeTimer?:boolean; pausedAt?: number; pausedMs?: number; originalDay?:Day; bodyWeight?:number; poorRecovery?:boolean; fatigue?:boolean; nextDeload?:{accepted:boolean;volumePercent:number;loadPercent:number}; notes?:string; difficulty?:number; readiness?:Readiness; week?:number; deload?:boolean; restLog?:{exerciseId:string;setId:string;seconds:number}[];
 }
 const names: Record<string,string> = {
   'Upper Strength':'Сила верху', 'Lower Strength':'Сила низу',
@@ -87,6 +88,9 @@ export const explanations = {
   reduce:['Запас або кількість повторень нижчі за ціль. Зменште навантаження.','Reps or reserve fell below target. Reduce the load.'],
   deload:['Результати знижуються у порівнянних сесіях. Розгляньте легше тренування.','Performance has declined across comparable sessions. Consider a lighter workout.'],
   discomfort:['Позначено дискомфорт. Зупиніть болісний рух або замініть вправу.','Discomfort was logged. Stop the painful movement or select an alternative.'],
+  model:['Вага узгоджена з вашою оцінкою сили (e1RM з урахуванням RIR) за останні тренування.','Load matched to your estimated strength (RIR-adjusted e1RM) from recent sessions.'],
+  readiness:['Самопочуття сьогодні нижче звичайного. Вагу не збільшуємо, запас повторень більший.','Readiness is lower today. No load increase and a larger rep reserve.'],
+  kneeCaution:['Коліно турбує. Легша вага, RIR 3–4. Зупиніться при болю або замініть вправу.','Knee is bothering you. Lighter load, RIR 3–4. Stop if painful or choose an alternative.'],
   nudge:['Попередній підхід значно перевищив ціль із великим запасом. Невелике збільшення ваги.','The previous set clearly exceeded the target with a large reserve. Small load increase.'],
   backoff:['Вага розрахована від фактичного важкого підходу.','Load is reduced from the completed top set.'],
   warmup:['Розминка. Зберігайте запас повторень.','Warm-up set. Keep reps comfortable.']
@@ -240,7 +244,9 @@ export function completeSet(session:Session,actual:{weight:number;reps:number;ri
      const weight=roundedLoad(actual.weight*(1-next.ex.plan.backoff/100),next.ex.plan.increment);
      rec=actual.pain?{weight:null,reason:'discomfort'}:{weight:Math.max(0,weight-(actual.rir<c.ex.plan.rir?next.ex.plan.increment:0)),reason:'backoff'};
    }
-   if(rec){next.set.recommended=rec.weight;next.set.reason=rec.reason}
+   if(rec){next.set.recommended=rec.weight;next.set.reason=rec.reason;
+     // Coached rep targets follow the actual result: match it at the same load, otherwise use the range.
+     if(next.set.targetReps!==undefined){if(rec.reason==='maintain')next.set.targetReps=Math.max(next.set.min,Math.min(next.set.max,actual.reps));else delete next.set.targetReps}}
  }
  if(c.set.pain>0 && c.ex.plan.exerciseId===next.ex.plan.exerciseId){
    next.set.reason='discomfort';next.set.recommended=null;
