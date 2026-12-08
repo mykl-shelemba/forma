@@ -7,6 +7,9 @@ export type Area='knee'|'lower-back'|'shoulder'|'elbow'|'wrist'|'hip';
 export const areaOf=(limitation:string):Area=>(limitation.startsWith('knee')?'knee':limitation) as Area;
 
 const table:Record<string,Area[]>={
+ 'flat-db-press':['shoulder','elbow','wrist'],'push-up':['shoulder','elbow','wrist'],'barbell-row':['lower-back','hip','elbow','wrist'],
+ 'straight-arm-pulldown':['shoulder'],'db-calf-raise':['wrist'],'overhead-press':['shoulder','elbow','wrist','lower-back'],
+ 'cable-curl':['elbow','wrist'],'lying-ez-extension':['elbow','shoulder','wrist'],'db-rdl':['lower-back','hip','wrist'],'knee-raise':['shoulder','hip','lower-back','wrist'],
  bench:['shoulder','elbow','wrist'],'paused-bench':['shoulder','elbow','wrist'],'incline-db':['shoulder','wrist'],'shoulder-press':['shoulder','elbow','wrist'],
  pullup:['shoulder','elbow'],pulldown:['shoulder','elbow'],'row-supported':['elbow'],'cable-row':['lower-back','elbow'],
  'lateral-db':['shoulder'],'lateral-cable':['shoulder'],fly:['shoulder'],'reverse-fly':['shoulder'],

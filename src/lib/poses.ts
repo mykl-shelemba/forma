@@ -51,5 +51,15 @@ export const scenes:Record<string,Scene>={
   rollout:scene([[72,78],[49,85],[64,115],[36,119],[78,93],[83,109]],[[91,88],[64,99],[39,115],[16,119],[106,97],[118,109]],{kit:'wheel',track:5}),
   bridge:scene([[30,119],[60,119],[83,101],[98,122],[48,121],[62,122]],[[30,119],[58,102],[82,91],[98,122],[46,122],[62,122]],{track:1}),
   'wrist-curl':scene(desk,arms(desk,[66,75],[82,75]),{frame:seat,kit:'db',track:5}),
-  'back-extension':scene([[67,88],[55,60],[42,91],[28,116],[67,99],[73,88]],[[73,33],[55,60],[42,91],[28,116],[78,50],[65,44]],{frame:'M23 119L52 64L62 67 M38 92V125 M18 127H76',track:0})
+  'back-extension':scene([[67,88],[55,60],[42,91],[28,116],[67,99],[73,88]],[[73,33],[55,60],[42,91],[28,116],[78,50],[65,44]],{frame:'M23 119L52 64L62 67 M38 92V125 M18 127H76',track:0}),
+  'flat-db-press':scene(supine,arms(supine,[40,65],[41,47]),{frame:bench,kit:'db',track:5}),
+  'push-up':scene([[90,108],[62,114],[42,119],[23,126],[74,115],[90,127]],[[90,88],[62,104],[42,115],[23,126],[90,108],[90,127]],{track:0,preview:0}),
+  'barbell-row':scene(bent,arms(bent,[49,76],[61,86]),{kit:'bar',track:5}),
+  'straight-arm-pulldown':scene([[73,57],[57,83],[65,104],[64,126],[89,48],[103,39]],[[73,57],[57,83],[65,104],[64,126],[74,75],[66,92]],{anchor:[121,15],frame:'M108 128H125V15H120',track:5}),
+  'db-calf-raise':scene(front,[[78,45],[71,76],[73,100],[74,124],[82,63],[84,80]],{front:true,kit:'db',track:0}),
+  'overhead-press':scene(arms(standing,[81,61],[76,43]),arms(standing,[70,30],[68,12]),{kit:'bar',track:5,preview:0}),
+  'cable-curl':scene(standing,arms(standing,[68,67],[80,53]),{anchor:[112,122],frame:'M117 36V126H106',track:5}),
+  'lying-ez-extension':scene(arms(supine,[34,65],[18,74]),arms(supine,[34,65],[30,46]),{frame:bench,kit:'ez',track:5}),
+  'db-rdl':scene(standing,[[78,65],[48,80],[66,104],[65,126],[76,84],[72,102]],{kit:'db',track:1}),
+  'knee-raise':scene(hanging,legs(hanging,[89,76],[84,99]),{frame:'M41 16H96',track:2})
 }
