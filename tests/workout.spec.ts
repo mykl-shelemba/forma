@@ -60,6 +60,7 @@ test('log a set offline, recover the rest timer after a reload and save the work
   });
   await context.setOffline(true);
   await page.getByRole('button', { name: 'Почати тренування' }).click();
+  await page.getByRole('button', { name: 'Почати без опитування' }).click();
   await page.getByRole('button', { name: 'Порядок', exact: true }).click();
   const order = page.locator('.orderrow');
   const first = (await order.first().locator('span').innerText()).replace(/^1\. /, '');
@@ -114,6 +115,7 @@ test('back-off and next-set recommendations adapt to actual performance', async 
   await page.getByRole('button', { name: 'Змінити день' }).click();
   await page.getByLabel('Тренувальний день').selectOption('day-1');
   await page.getByRole('button', { name: 'Почати тренування' }).click();
+  await page.getByRole('button', { name: 'Почати без опитування' }).click();
   const label = page.locator('.set .eyebrow');
   while ((await label.innerText()).startsWith('Розминка')) await page.getByRole('button', { name: 'Пропустити підхід' }).click();
   const prescribed = page.locator('.prescribed strong');

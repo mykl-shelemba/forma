@@ -12,6 +12,8 @@ import Workout from '../lib/Workout.svelte';
 import Profile from '../lib/Profile.svelte';
 import Backups from '../lib/Backups.svelte';
 import Account from '../lib/Account.svelte';
+import Readiness from '../lib/Readiness.svelte';
+import {applyCoaching,coachMessages,type Readiness as Checkin} from '../lib/coach';
 let journal=$state<Journal>(initialJournal()),ready=$state(false),page=$state('today'),issue=$state(''),saving=$state(0),hasUpdate=$state(false);
 let date=$state(new Date()),lang=$derived(journal.lang),program=$derived(journal.programs.find(p=>p.id===journal.programId)??journal.programs[0]);
 let catalog=$derived([...library,...journal.custom]),day=$derived(program?.days.find(d=>d.id===journal.chosenDay)||[...(program?.days??[])].sort((a,b)=>(a.weekday-date.getDay()+7)%7-(b.weekday-date.getDay()+7)%7)[0]);
@@ -34,7 +36,13 @@ const interval=setInterval(()=>date=new Date(),30000);
 navigator.serviceWorker?.getRegistration().then(reg=>{if(reg){hasUpdate=!!reg.waiting;reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',()=>hasUpdate=!!reg.waiting))}});
 return()=>{mounted=false;stopCloud();window.removeEventListener('hashchange',changed);clearInterval(interval)}});
 $effect(()=>{document.documentElement.lang=lang;document.documentElement.classList.toggle('dark',journal.dark)});
-function begin(deload:boolean){void navigator.storage?.persisted?.().then(granted=>granted||navigator.storage.persist?.()).catch(()=>{});if(!journal.active&&day)save({active:startSession($state.snapshot(day),$state.snapshot(journal.history),{week,deload,bodyWeight:journal.athlete.weight,catalog,phase:phaseAt(program,week)})});go('workout')}
+let checkin=$state<{deload:boolean}|null>(null);
+let lastCheckin=$derived(journal.history.toSorted((a,b)=>b.started-a.started).find(s=>s.readiness)?.readiness);
+let messages=$derived(ready?coachMessages({athlete:journal.athlete,history:journal.history,measurements:journal.measurements,program,day,goals:journal.goals,dismissed:journal.coachDismissed,catalog}):[]);
+function dismiss(id:string){save({coachDismissed:[...(journal.coachDismissed??[]),id].slice(-500)})}
+function start(deload:boolean){if(journal.active)go('workout');else if(day)checkin={deload}}
+function begin(deload:boolean,readiness:Checkin|null){void navigator.storage?.persisted?.().then(granted=>granted||navigator.storage.persist?.()).catch(()=>{});checkin=null;
+ if(!journal.active&&day){const history=$state.snapshot(journal.history);save({active:applyCoaching(startSession($state.snapshot(day),history,{week,deload,bodyWeight:journal.athlete.weight,catalog,phase:phaseAt(program,week)}),history,catalog,readiness)})}go('workout')}
 function complete(s:Session){save({history:[s,...journal.history.filter(x=>x.id!==s.id)],active:null});go('progress')}
 function programs(next:Plan[],selectedId:string){save({programs:next,programId:selectedId,chosenDay:selectedId===journal.programId?journal.chosenDay:''})}
 function changeDay(d:Day){programs(journal.programs.map(p=>p.days.some(x=>x.id===d.id)?{...p,days:p.days.map(x=>x.id===d.id?d:x)}:p),journal.programId)}
@@ -57,6 +65,7 @@ function athlete(a:Athlete){const {weight,waist,arm,neck,fat}=a;const record={ti
 {:else if page==='profile'}<Profile athlete={journal.athlete} {lang} onsave={athlete}/><Backups {journal} {lang} onrestore={save}/><Account {lang} onaccountchange={reload}/>
 {:else if page==='progress'}{#await import('../lib/Progress.svelte') then module}<module.default {journal} exercises={catalog} {lang} onchange={save} onduplicate={d=>{if(!journal.active){save({active:startSession(d,journal.history,{bodyWeight:journal.athlete.weight,catalog})});go('workout')}}}/>{/await}
 {:else if page==='workout'&&journal.active}<Workout session={journal.active} exercises={catalog} history={journal.history} {lang} onsave={s=>save({active:s})} onfinish={complete} onclose={()=>go('today')} programDay={program?.days.find(d=>d.id===journal.active?.dayId)} onprogram={changeDay}/>
-{:else}<Dashboard {lang} {program} {day} exercises={catalog} history={journal.history} active={!!journal.active} {week} frequency={journal.athlete.frequency} onstart={begin} onselect={id=>save({chosenDay:id})} onprogram={()=>go('program')} onprogress={()=>go('progress')}/>{/if}
-{:else}<p>{t('Відкриваємо журнал…','Opening journal…')}</p>{/if}</main></div>
+{:else}<Dashboard {lang} {program} {day} exercises={catalog} history={journal.history} active={!!journal.active} {week} frequency={journal.athlete.frequency} onstart={start} {messages} ondismiss={dismiss} onselect={id=>save({chosenDay:id})} onprogram={()=>go('program')} onprogress={()=>go('progress')}/>{/if}
+{:else}<p>{t('Відкриваємо журнал…','Opening journal…')}</p>{/if}
+{#if checkin}<Readiness {lang} last={lastCheckin} onstart={r=>begin(checkin?.deload??false,r)} oncancel={()=>checkin=null}/>{/if}</main></div>
 <nav class="bottomnav" aria-label={t('Розділи','Sections')}>{#each nav as n}<button class:active={page===n.id} onclick={()=>go(n.id)}><n.icon/><span>{n[lang]}</span></button>{/each}</nav></div>
