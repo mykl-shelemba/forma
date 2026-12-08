@@ -14,9 +14,12 @@ export function navyFat(formula:'male'|'female'|undefined,height:number,waist:nu
  return fat>0&&fat<100?fat:null;
 }
 export function performance(s:Session,id:string,type:LoadType,body:number) {
- const sets=s.exercises.filter(x=>x.plan.exerciseId===id).flatMap(workingResults);
+ const entries=s.exercises.filter(x=>x.plan.exerciseId===id);
+ const sets=entries.flatMap(workingResults);
+ const totalVolume=entries.reduce((total,entry)=>total+workingResults(entry).reduce(
+   (sum,set)=>sum+volume(entry.weightType??type,set.weight??0,set.reps??0,s.bodyWeight??body,entry.count??2),0),0);
  return {time:s.started,sets:sets.length,reps:sets.reduce((n,x)=>n+(x.reps??0),0),load:Math.max(0,...sets.map(x=>x.weight??0)),
-   volume:sets.reduce((n,x)=>n+volume(type,x.weight??0,x.reps??0,body),0),max:Math.max(0,...sets.map(x=>estimatedMax(id,x.weight??0,x.reps??0)??0))};
+   volume:totalVolume,max:Math.max(0,...sets.map(x=>estimatedMax(id,x.weight??0,x.reps??0)??0))};
 }
 export function duration(s:Session){return Math.max(0,Math.round(((s.finished??Date.now())-s.started-(s.pausedMs??0))/60000))}
 export interface ExerciseRecords {

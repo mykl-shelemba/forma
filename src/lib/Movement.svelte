@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Exercise, Lang } from './catalog'
   import { scenes,type Point } from './poses'
-  let {exercise,lang='uk',captions=true}:{exercise:Exercise;lang?:Lang;captions?:boolean}=$props()
+  import FreeWeight from './FreeWeight.svelte'
+  let {exercise,lang='uk',thumbnail=false}:{exercise:Exercise;lang?:Lang;thumbnail?:boolean}=$props()
   const key=$derived(exercise.illustrationId ?? exercise.id)
   const scene=$derived(scenes[key])
   const base='var(--movement-body,#cdd0d3)'
@@ -23,26 +24,17 @@
     <path d={'M-1 1Q-'+(width+1)+' '+l*.29+' -1 '+(l-3)+'Q1 '+l*.42+' -1 1Z'} fill={back}/>
   </g>
 {/snippet}
-{#snippet dumbbell(p:Point)}
-  <g transform={'translate('+p+') rotate(-12)'} fill="#51575b" stroke="#394045" stroke-width=".7">
-    <rect x="-7" y="-1.2" width="14" height="2.4" rx="1"/><rect x="-8" y="-4" width="4.3" height="8" rx="1.6"/><rect x="4" y="-4" width="4.3" height="8" rx="1.6"/>
-  </g>
-{/snippet}
-{#snippet plate(p:Point)}
-  <g transform={'translate('+p+') rotate(-13)'} stroke="#353a3e" stroke-width=".9">
-    <path d="M-12 0H13" stroke-width="2.3"/><ellipse cx="-5" rx="5.3" ry="9.5" fill="#82898d"/><ellipse cx="5" rx="6" ry="10" fill="#555d62"/><ellipse cx="6" rx="4" ry="7.5" fill="none" stroke="#90969c"/><ellipse cx="6" rx="1.4" ry="2.1" fill="#d9dcde"/>
-  </g>
-{/snippet}
 {#if scene}
-<svg class="movement" viewBox="0 0 312 153" role="img" aria-label={exercise.name[lang]+' — '+text('початок і завершення','start and finish')}>
+<svg class="movement" viewBox={thumbnail ? '6 3 133 131' : '0 0 312 153'} role="img" aria-label={thumbnail ? exercise.name[lang] : exercise.name[lang]+' — '+text('початок і завершення','start and finish')}>
   <title>{exercise.name[lang]}</title>
   {#each scene.poses as pose,i}
+    {#if !thumbnail || i === (scene.preview ?? 1)}
     {@const [sh,h,k,a,e,w]=pose}
     {@const front=scene.front}
     {@const center=68}
     {@const l=length(sh,h)}
     {@const mirrored=(p:Point):Point=>[2*center-p[0],p[1]]}
-    <g transform={'translate('+(i*157+3)+' 0)'}>
+    <g transform={'translate('+((thumbnail?0:i)*157+3)+' 0)'}>
       <path d="M9 130H136" stroke="currentColor" opacity=".19" stroke-width=".65"/>
       {#if scene.frame}<path d={scene.frame} fill="none" stroke="#555c62" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>{/if}
       {#if scene.anchor}
@@ -87,6 +79,10 @@
           <path d={'M-5 '+(l-6)+'Q-11 '+(l+3)+' -4 '+(l+5)+'Q3 '+(l+6)+' 3 '+(l+1)+'L1 '+(l-3)+'Z'} fill={color('glutes')}/>
         {/if}
       </g>
+      {#if scene.pairedGrip}
+        <!-- The far hand follows the same tilted shaft as the foreground grip. -->
+        <path d={'M'+(sh[0]+3)+' '+(sh[1]-2)+'L'+(e[0]+11)+' '+(e[1]-3)+'L'+(w[0]+12)+' '+(w[1]+2.6)} fill="none" stroke="#929da4" stroke-width="4.3" stroke-linejoin="round" stroke-linecap="round"/>
+      {/if}
       {#each front ? [-1,1] : [1] as flip}
         {@const shoulder=flip===1?sh:mirrored(sh)}
         {@const elbow=flip===1?e:mirrored(e)}
@@ -96,12 +92,13 @@
           {@render segment(elbow,hand,2.7,color('forearms'),base)}
           <ellipse cx={shoulder[0]} cy={shoulder[1]+1} rx="4.1" ry="4.8" fill={color('deltoidAnterior','deltoidLateral','deltoidPosterior')} stroke={edge} stroke-width=".65"/>
           <circle cx={hand[0]} cy={hand[1]} r="2.4" fill={base} stroke={edge} stroke-width=".7"/>
-          {#if scene.kit==='db'}{@render dumbbell(hand)}{/if}
+          {#if scene.kit==='db'}<FreeWeight at={hand} kind="dumbbell"/>{/if}
         {:else}
           {@render segment(shoulder,[53,68],3.7,base,base)}{@render segment([53,68],[52,84],2.7,base,base)}
         {/if}
       {/each}
-      {#if scene.kit==='bar'}{@render plate(w)}{:else if scene.kit==='barhip'}{@render plate(h)}
+      {#if scene.kit==='bar' || scene.kit==='ez' || scene.kit==='barhip'}
+        <FreeWeight at={scene.kit==='barhip'?h:w} kind={scene.kit==='ez'?'ez':'straight'} tilt={scene.pairedGrip?12:-12}/>
       {:else if scene.kit==='wheel'}
         <circle cx={w[0]} cy={w[1]+3} r="8" fill="none" stroke="#50585e" stroke-width="3.3"/>
         <path d={'M'+(w[0]-4)+' '+(w[1]+2)+'h8'} stroke="#454a50" stroke-width="2.2"/>
@@ -111,7 +108,7 @@
         <path d={'M'+(h[0]-6)+' '+(h[1]-2)+'l11 1 -4 13z'} stroke="#646b70" fill="none" stroke-width="1.4"/>
         <rect x={h[0]-4} y={h[1]+11} width="9" height="4" rx="1.7" fill="#4a5258"/>
       {/if}
-      {#if i===1}
+      {#if !thumbnail && i===1}
         {@const start=scene.poses[0][scene.track]}
         {@const end=pose[scene.track]}
         {@const dx=end[0]-start[0]}
@@ -123,8 +120,9 @@
           <path d={'M-'+Math.min(18,Math.max(9,size))+' 0H0L-4 -3M0 0L-4 3'}/>
         </g>
       {/if}
-      {#if captions}<text x="71" y="146" text-anchor="middle" fill="currentColor">{i===0?text('Початок','Start'):text('Завершення','Finish')}</text>{/if}
+      {#if !thumbnail}<text x="71" y="146" text-anchor="middle" fill="currentColor">{i===0?text('Початок','Start'):text('Завершення','Finish')}</text>{/if}
     </g>
+    {/if}
   {/each}
 </svg>
 {:else}

@@ -152,7 +152,7 @@
     </div>{/if}
   <div class="library-grid">
     {#each results.slice(0, visible) as ex (ex.id)}<button class="exercise-card" onclick={() => show(ex.id)}>
-        <div class="image"><Movement exercise={ex} {lang} captions={false} /></div>
+        <div class="image"><Movement exercise={ex} {lang} thumbnail /></div>
         <div class="card-body">
           <span class="category">{labels(ex.group, lang)}</span><strong>{ex.name[lang]}</strong><span
             class="ed-muted"

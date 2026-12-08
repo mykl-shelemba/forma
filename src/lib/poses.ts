@@ -3,18 +3,18 @@
 export type Point=[number,number]
 type Pose=[Point,Point,Point,Point,Point,Point]
 // Shoulder, hip, knee, ankle, elbow, hand
-type Scene={poses:[Pose,Pose]; frame?:string; anchor?:Point; front?:boolean; track:0|1|2|3|5; kit?:'bar'|'db'|'wheel'|'pad'|'belt'|'barhip'|'sled'|'single'}
+type Scene={poses:[Pose,Pose]; frame?:string; anchor?:Point; front?:boolean; track:0|1|2|3|5; preview?:0|1; pairedGrip?:boolean; kit?:'ez'|'bar'|'db'|'wheel'|'pad'|'belt'|'barhip'|'sled'|'single'}
 const standing:Pose=[[67,49],[65,80],[68,102],[65,126],[68,66],[71,82]]
 const seated:Pose=[[57,48],[58,84],[85,87],[84,122],[58,66],[62,84]]
 const supine:Pose=[[39,84],[72,85],[92,93],[91,126],[54,95],[54,75]]
 const hanging:Pose=[[70,51],[69,82],[66,104],[69,124],[67,33],[64,16]]
-const bench='M18 93H82 M26 95V129 M76 95V129'
+const bench='M16 91H81V94H16Z M24 95V127H18 M75 95V127H82'
 const seat='M47 45L51 89H84 M60 91V129 M49 129H79'
 const incline='M21 57L65 86H82 M36 70V128 M75 88V128'
 function arms(p:Pose,e:Point,w:Point):Pose {return [p[0],p[1],p[2],p[3],e,w]}
 function legs(p:Pose,k:Point,a:Point):Pose {return [p[0],p[1],k,a,p[4],p[5]]}
 function scene(a:Pose,b:Pose,options:Omit<Scene,'poses'>):Scene {return {poses:[a,b],...options}}
-const bp=scene(supine,arms(supine,[40,65],[41,47]),{frame:bench,kit:'bar',track:5})
+const bp=scene(supine,arms(supine,[40,65],[41,47]),{frame:bench,pairedGrip:true,kit:'bar',track:5})
 const inc:Pose=[[39,64],[67,81],[89,91],[87,125],[48,77],[48,56]]
 const row:Pose=[[75,50],[55,79],[64,102],[42,126],[88,62],[103,72]]
 const bent:Pose=[[73,73],[46,89],[74,103],[68,124],[72,91],[72,110]]
@@ -26,9 +26,9 @@ export const scenes:Record<string,Scene>={
   'row-supported':scene(row,arms(row,[59,66],[76,68]),{frame:'M50 83L77 46 M62 66V126 M36 128H84',anchor:[122,76],track:5}),
   'lateral-db':scene(front,arms(front,[95,53],[112,50]),{front:true,kit:'db',track:5}),
   'lateral-cable':scene(front,arms(front,[95,53],[112,50]),{front:true,kit:'single',anchor:[23,114],frame:'M21 39V119H35',track:5}),
-  'ez-curl':scene(standing,arms(standing,[68,67],[77,52]),{kit:'bar',track:5}),
+  'ez-curl':scene(standing,arms(standing,[68,67],[77,52]),{kit:'ez',track:5}),
   pushdown:scene(arms(standing,[70,67],[85,59]),arms(standing,[70,67],[75,85]),{anchor:[99,20],frame:'M105 128V18H97',track:5}),
-  deadlift:scene(bent,standing,{kit:'bar',track:5}),
+  deadlift:scene(bent,standing,{preview:0,kit:'bar',track:5}),
   rdl:scene(standing,[[78,65],[48,80],[66,104],[65,126],[76,84],[72,102]],{kit:'bar',track:1}),
   'leg-press':scene([[37,69],[55,95],[57,66],[80,67],[43,86],[57,89]],[[37,69],[55,95],[79,76],[100,53],[43,86],[57,89]],{frame:'M26 61L51 100H65 M54 103L122 49 M28 108H111',kit:'sled',track:3}),
   'hip-thrust':scene([[39,87],[66,107],[88,93],[88,125],[50,99],[65,103]],[[39,87],[67,86],[90,90],[88,125],[51,95],[65,86]],{frame:'M17 93H44 M20 95V128 M40 95V128',kit:'barhip',track:1}),
