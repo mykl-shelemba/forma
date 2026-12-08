@@ -4,7 +4,7 @@
  import EditorDialog from './EditorDialog.svelte';
  import {readinessLevel,type Readiness} from './coach';
  import type {Lang} from './catalog';
- let {lang,last,onstart,oncancel}:{lang:Lang;last?:Readiness;onstart:(r:Readiness|null)=>void;oncancel:()=>void}=$props();
+ let {lang,last,knees=['knee-left'],onstart,oncancel}:{lang:Lang;last?:Readiness;knees?:string[];onstart:(r:Readiness|null)=>void;oncancel:()=>void}=$props();
  const t=(uk:string,en:string)=>lang==='uk'?uk:en;
  // Starts from neutral values, not the previous check-in, so a skipped answer never repeats a bad day.
  let r=$state<Readiness>({sleep:untrack(()=>last?.sleep)??7.5,soreness:2,energy:3,knee:0});
@@ -21,8 +21,8 @@
    <div class="scale">{#each scale(5) as n}<button type="button" aria-pressed={r.soreness===n} onclick={()=>r.soreness=n}>{n}</button>{/each}</div></fieldset>
   <fieldset><legend><Battery size={17}/>{t('Енергія (1 — дуже низька, 5 — висока)','Energy (1 very low – 5 high)')}</legend>
    <div class="scale">{#each scale(5) as n}<button type="button" aria-pressed={r.energy===n} onclick={()=>r.energy=n}>{n}</button>{/each}</div></fieldset>
-  <fieldset><legend>{t('Ліве коліно (0 — без дискомфорту, 10 — дуже сильний)','Left knee (0 no discomfort – 10 severe)')}</legend>
-   <div class="scale knee">{#each [0,...scale(10)] as n}<button type="button" aria-pressed={r.knee===n} onclick={()=>r.knee=n}>{n}</button>{/each}</div></fieldset>
+  {#if knees.length}<fieldset><legend>{knees.length>1?t('Коліна','Knees'):knees[0]==='knee-right'?t('Праве коліно','Right knee'):t('Ліве коліно','Left knee')} {t('(0 — без дискомфорту, 10 — дуже сильний)','(0 no discomfort – 10 severe)')}</legend>
+   <div class="scale knee">{#each [0,...scale(10)] as n}<button type="button" aria-pressed={r.knee===n} onclick={()=>r.knee=n}>{n}</button>{/each}</div></fieldset>{/if}
   {#if r.knee>=3}<p class="notice" role="note">{r.knee>=5?t('Розгляньте пропуск вправ із навантаженням на коліно. При гострому болю, набряку, нестабільності чи «заклинюванні» не тренуйтеся та зверніться до фахівця.','Consider skipping knee-loading exercises. With sharp pain, swelling, instability or locking, do not train and seek professional assessment.'):t('Вправи з навантаженням на коліно: −10 % ваги та RIR 3–4.','Knee-loading exercises: −10% load and RIR 3–4.')}</p>{/if}
   <p class="result" data-level={level}><b>{level==='good'?t('Готовність: добра','Readiness: good'):level==='reduced'?t('Готовність: знижена','Readiness: reduced'):t('Готовність: низька','Readiness: low')}</b> · {effects[level][lang==='uk'?0:1]}</p>
   <p class="muted small">{t('Це авторегуляція навантаження, а не медична оцінка.','This is load autoregulation, not a medical assessment.')}</p>

@@ -11,3 +11,6 @@
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 .analytics{padding:22px;margin:16px 0}.analytics header,.filters{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.filters{justify-content:flex-start}.analytics h2{margin-bottom:12px}.analytics h3{margin-top:15px}.analytics input{width:85px}.numbers,.measurefields{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:13px;margin:14px 0}.numbers span{background:var(--soft);border-radius:8px;padding:12px;color:var(--muted);font-size:.81rem}.numbers b{display:block;color:var(--text);font-size:1.55rem;font-weight:780}.measurefields label{display:grid;gap:5px;font-size:.86rem}.measurefields input{width:100%}.distribution{display:flex;align-items:center;gap:22px;flex-wrap:wrap;font-size:.86rem}.distribution svg{max-height:180px;max-width:230px}.analytics .filters select{max-width:100%}
 .updatebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;color:var(--muted)}
+
+/* Header stays visible while scrolling (workout review, long forms). Safe area for installed iOS apps. */
+.topbar{position:sticky;top:0;z-index:8;padding-top:env(safe-area-inset-top);box-sizing:content-box}

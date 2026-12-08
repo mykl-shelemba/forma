@@ -6,6 +6,7 @@ import {epley,estimatedMax,workingResults,comparable,recommendWorkout,fatigueSig
 export type {Readiness};
 import {byId,type Exercise,type Lang} from './catalog';
 import type {Athlete,Measurement} from './repository';
+import {normalizeBodyGoal} from './profile-options';
 
 const DAY=86400000, WEEK=7*DAY;
 type Text={uk:string;en:string};
@@ -255,8 +256,11 @@ export function coachMessages(input:{athlete:Athlete;history:Session[];measureme
  }
  // Body composition and protein.
  const body=bodyGuidance(measurements,athlete,now);
- if(body.ratePerWeek!==null&&body.ratePerWeek< -.5)out.push({id:`bw-fast-${week}`,severity:'warn',text:{uk:`Маса знижується на ${Math.abs(body.ratePerWeek).toFixed(1)} %/тиждень — швидше, ніж потрібно для рекомпозиції. Повільніше зниження краще зберігає м’язи та силу.`,en:`Weight is dropping ${Math.abs(body.ratePerWeek).toFixed(1)}%/week — faster than needed for recomposition. Slower loss better preserves muscle and strength.`},evidence:['weightRate']});
- if(body.ratePerWeek!==null&&body.ratePerWeek>.25&&(body.waistSlope??0)>0)out.push({id:`bw-gain-${week}`,severity:'info',text:{uk:'Маса й талія зростають одночасно. Для рекомпозиції тримайте масу стабільною.',en:'Weight and waist are rising together. For recomposition, keep body weight stable.'},evidence:['weightRate']});
+ // The body-weight goal sets what counts as too fast: ~0.5%/week for recomposition, ~1%/week when losing fat.
+ const mode=normalizeBodyGoal(athlete.secondary),lossLimit=mode==='fat-loss'?-1:-.5;
+ if(body.ratePerWeek!==null&&body.ratePerWeek<lossLimit)out.push({id:`bw-fast-${week}`,severity:'warn',text:mode==='fat-loss'?{uk:`Маса знижується на ${Math.abs(body.ratePerWeek).toFixed(1)} %/тиждень — понад 1 %. Повільніше зниження краще зберігає м’язи та силу.`,en:`Weight is dropping ${Math.abs(body.ratePerWeek).toFixed(1)}%/week — over 1%. Slower loss better preserves muscle and strength.`}:{uk:`Маса знижується на ${Math.abs(body.ratePerWeek).toFixed(1)} %/тиждень — швидше, ніж потрібно для рекомпозиції. Повільніше зниження краще зберігає м’язи та силу.`,en:`Weight is dropping ${Math.abs(body.ratePerWeek).toFixed(1)}%/week — faster than needed for recomposition. Slower loss better preserves muscle and strength.`},evidence:['weightRate']});
+ if(mode==='lean-gain'&&body.ratePerWeek!==null&&body.ratePerWeek>.5)out.push({id:`bw-gain-fast-${week}`,severity:'info',text:{uk:`Маса зростає на ${body.ratePerWeek.toFixed(1)} %/тиждень. Для повільного набору зазвичай достатньо ≈0,25–0,5 %.`,en:`Weight is rising ${body.ratePerWeek.toFixed(1)}%/week. Slow lean gain usually needs only ~0.25–0.5%.`},evidence:['heuristic']});
+ if(mode!=='lean-gain'&&body.ratePerWeek!==null&&body.ratePerWeek>.25&&(body.waistSlope??0)>0)out.push({id:`bw-gain-${week}`,severity:'info',text:{uk:'Маса й талія зростають одночасно. Для рекомпозиції тримайте масу стабільною.',en:'Weight and waist are rising together. For recomposition, keep body weight stable.'},evidence:['weightRate']});
  if(body.protein)out.push({id:`protein-${week}`,severity:'info',text:{uk:`Загальна орієнтація: ${body.protein[0]}–${body.protein[1]} г білка на день (1,6–2,2 г/кг) підтримує ріст м’язів. Це не медична чи дієтологічна порада.`,en:`General guide: ${body.protein[0]}–${body.protein[1]} g protein per day (1.6–2.2 g/kg) supports muscle growth. Not medical or dietetic advice.`},evidence:['protein']});
  const hidden=new Set(input.dismissed??[]);
  return out.filter(m=>!hidden.has(m.id));

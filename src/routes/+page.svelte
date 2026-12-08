@@ -15,6 +15,7 @@ import Account from '../lib/Account.svelte';
 import Readiness from '../lib/Readiness.svelte';
 import PlanAdvice from '../lib/PlanAdvice.svelte';
 import {startBaselineSession} from '../lib/baseline';
+import {approaches,label,normalizeApproach,parseLimitations} from '../lib/profile-options';
 import {applyCoaching,coachMessages,type Readiness as Checkin} from '../lib/coach';
 let journal=$state<Journal>(initialJournal()),ready=$state(false),page=$state('today'),issue=$state(''),saving=$state(0),hasUpdate=$state(false);
 let date=$state(new Date()),lang=$derived(journal.lang),program=$derived(journal.programs.find(p=>p.id===journal.programId)??journal.programs[0]);
@@ -56,7 +57,7 @@ function athlete(a:Athlete){const {weight,waist,arm,neck,fat}=a;const record={ti
 <svelte:head><title>Forma — Training Log</title><meta name="description" content="Особистий щоденник силових тренувань. Personal powerbuilding journal."/></svelte:head>
 <div class="layout"><aside class="rail"><div class="brand"><img src="/icon.svg" alt=""/><div><b>FORMA</b><small>TRAINING LOG</small></div></div>
 <nav aria-label={t('Навігація','Navigation')}>{#each nav as n}<button class:active={page===n.id} aria-current={page===n.id?'page':undefined} onclick={()=>go(n.id)}><n.icon size={19}/><span>{n[lang]}</span></button>{/each}</nav>
-<div class="railfoot"><div class="avatar"><UserRound size={18}/></div><div><b>{journal.athlete.name}</b><small>{journal.athlete.approach}</small></div></div></aside>
+<div class="railfoot"><div class="avatar"><UserRound size={18}/></div><div><b>{journal.athlete.name}</b><small>{label(approaches,normalizeApproach(journal.athlete.approach),lang)}</small></div></div></aside>
 <div class="main"><header class="topbar"><div class="topbrand"><img src="/icon.svg" alt=""/>FORMA</div><PanelLeft size={17} class="bread"/><span class="bread muted">{t('Мій простір','Workspace')}</span><ChevronRight size={13} class="bread"/><b class="bread">{nav.find(n=>n.id===page)?.[lang]??t('Тренування','Workout')}</b><div class="spacer"></div>
 {#if journal.active&&page!=='workout'}<button class="resume" onclick={()=>go('workout')}>▶ {t('Продовжити','Resume')}</button>{/if}
 <CalendarDays size={16} class="dateicon"/><time class="rightdate">{date.toLocaleDateString(lang,{day:'numeric',month:'long',year:'numeric'})}</time>
@@ -72,5 +73,5 @@ function athlete(a:Athlete){const {weight,waist,arm,neck,fat}=a;const record={ti
 {:else if page==='workout'&&journal.active}<Workout session={journal.active} exercises={catalog} history={journal.history} {lang} onsave={s=>save({active:s})} onfinish={complete} onclose={()=>go('today')} programDay={program?.days.find(d=>d.id===journal.active?.dayId)} onprogram={changeDay}/>
 {:else}<Dashboard {lang} {program} {day} athlete={journal.athlete} exercises={catalog} history={journal.history} active={!!journal.active} {week} frequency={journal.athlete.frequency} onstart={start} {messages} ondismiss={dismiss} onselect={id=>save({chosenDay:id})} onprogram={()=>go('program')} onprogress={()=>go('progress')}/>{/if}
 {:else}<p>{t('Відкриваємо журнал…','Opening journal…')}</p>{/if}
-{#if checkin}<Readiness {lang} last={lastCheckin} onstart={r=>begin(checkin?.deload??false,r)} oncancel={()=>checkin=null}/>{/if}</main></div>
+{#if checkin}<Readiness {lang} last={lastCheckin} knees={parseLimitations(journal.athlete.limitation).filter(x=>x.startsWith('knee'))} onstart={r=>begin(checkin?.deload??false,r)} oncancel={()=>checkin=null}/>{/if}</main></div>
 <nav class="bottomnav" aria-label={t('Розділи','Sections')}>{#each nav as n}<button class:active={page===n.id} onclick={()=>go(n.id)}><n.icon/><span>{n[lang]}</span></button>{/each}</nav></div>
